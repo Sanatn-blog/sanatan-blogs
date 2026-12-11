@@ -72,7 +72,7 @@ export default function ArticleCard({
         }`}
       >
         <Link
-          href={`/blogs/${article.id}`}
+          href={article.path}
           className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-orange-600 group-hover:text-orange-700"
         >
           {article.title}

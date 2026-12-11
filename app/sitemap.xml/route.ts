@@ -5,6 +5,10 @@ import User from "@/models/User";
 import mongoose from "mongoose";
 import { SITE_URL } from "@/lib/siteUrl";
 import { PUBLISHED } from "@/lib/blogLookup";
+import { articlePath } from "@/lib/slug";
+
+// Built again every five minutes, so new articles appear without a deploy.
+export const revalidate = 300;
 
 interface BlogData {
   _id: string;
@@ -112,9 +116,9 @@ export async function GET() {
 
     // Dynamic blog pages
     const blogPages = blogs.map((blog) => ({
-      url: `/blogs/${blog.slug || blog._id}`,
-      lastModified:
-        blog.publishedAt || blog.updatedAt || new Date().toISOString(),
+      url: articlePath({ id: blog._id, slug: blog.slug }),
+      // The last edit, so that search engines read an article again.
+      lastModified: blog.updatedAt || blog.publishedAt || new Date().toISOString(),
       changeFrequency: "weekly",
       priority: "0.8",
     }));

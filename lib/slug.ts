@@ -33,5 +33,16 @@ export function generateSlug(text: string): string {
  * worth putting in a URL - callers fall back to the document id instead.
  */
 export function isUsableSlug(slug?: string | null): boolean {
-  return !!slug && /[\p{L}\p{N}]/u.test(slug);
+  // The "-1" that keeps a slug unique does not count: "--1" says nothing.
+  return !!slug && /[\p{L}\p{N}]/u.test(slug.replace(/-\d+$/, ""));
+}
+
+/**
+ * The one address of an article: by its slug, or by its id when the slug has
+ * no words. Links, the sitemap and the canonical URL all use it, so that
+ * search engines see a single URL for each article.
+ */
+export function articlePath(article: { id: string; slug?: string | null }) {
+  const slug = article.slug?.trim();
+  return `/blogs/${isUsableSlug(slug) ? slug : article.id}`;
 }

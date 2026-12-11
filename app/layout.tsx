@@ -139,17 +139,17 @@ const jsonLd = {
   '@type': 'WebSite',
   name: 'Sanatan Blogs',
   description: 'A platform for sharing spiritual knowledge, ancient wisdom, and philosophical insights from Sanatan Dharma tradition.',
-  url: process.env.NEXTAUTH_URL || 'https://sanatan-blogs.com',
+  url: SITE_URL,
   publisher: {
     '@type': 'Organization',
     name: 'Sanatan Blogs',
     description: 'Platform dedicated to sharing authentic spiritual knowledge and ancient wisdom',
-    url: process.env.NEXTAUTH_URL || 'https://sanatan-blogs.com',
+    url: SITE_URL,
     logo: {
       '@type': 'ImageObject',
-      url: `${process.env.NEXTAUTH_URL || 'https://sanatan-blogs.com'}/logo.png`,
-      width: 300,
-      height: 300,
+      url: `${SITE_URL}/logo.png`,
+      width: 512,
+      height: 512,
     },
     sameAs: [
       'https://twitter.com/sanatan_blogs',
@@ -162,7 +162,7 @@ const jsonLd = {
     '@type': 'SearchAction',
     target: {
       '@type': 'EntryPoint',
-      urlTemplate: `${process.env.NEXTAUTH_URL || 'https://sanatan-blogs.com'}/blogs?search={search_term_string}`,
+      urlTemplate: `${SITE_URL}/blogs?search={search_term_string}`,
     },
     'query-input': 'required name=search_term_string',
   },
@@ -170,7 +170,7 @@ const jsonLd = {
     '@type': 'Blog',
     name: 'Sanatan Blogs',
     description: 'Articles on Sanatan Dharma, Yoga, Meditation, and spiritual philosophy',
-    url: `${process.env.NEXTAUTH_URL || 'https://sanatan-blogs.com'}/blogs`,
+    url: `${SITE_URL}/blogs`,
     author: {
       '@type': 'Organization',
       name: 'Sanatan Blogs Community',
