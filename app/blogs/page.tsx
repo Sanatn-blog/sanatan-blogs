@@ -1,8 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Eye, MessageCircle } from "lucide-react";
-import ArticleCard from "@/components/articles/ArticleCard";
-import LikeButton from "@/components/articles/LikeButton";
+import ArticleGrid, { gridClass } from "@/components/articles/ArticleGrid";
+import Pagination from "@/components/articles/Pagination";
 import SearchForm from "@/components/articles/SearchForm";
 import {
   getArticlePage,
@@ -15,7 +14,6 @@ export { metadata } from "./metadata";
 
 export const dynamic = "force-dynamic";
 
-const grid = "grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3";
 const textLink =
   "font-semibold text-orange-700 underline-offset-4 hover:underline";
 
@@ -56,61 +54,6 @@ async function Categories({ query }: { query: ArticleQuery }) {
           );
         })}
       </ul>
-    </nav>
-  );
-}
-
-function Pagination({
-  query,
-  totalPages,
-}: {
-  query: ArticleQuery;
-  totalPages: number;
-}) {
-  if (totalPages <= 1) return null;
-
-  const { page } = query;
-  const pages = Array.from({ length: totalPages }, (_, i) => i + 1).filter(
-    (n) => n === 1 || n === totalPages || Math.abs(n - page) <= 1,
-  );
-  const box =
-    "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-3 tabular-nums";
-  const step = `${box} border border-gray-300 text-gray-900 hover:border-orange-600 hover:text-orange-700`;
-
-  return (
-    <nav
-      aria-label="Pages"
-      className="mt-14 flex flex-wrap items-center justify-center gap-1.5"
-    >
-      {page > 1 && (
-        <Link href={listUrl({ ...query, page: page - 1 })} className={step}>
-          Previous
-        </Link>
-      )}
-      {pages.map((n, i) => (
-        <span key={n} className="contents">
-          {i > 0 && n - pages[i - 1] > 1 && (
-            <span className="px-1 text-gray-500">…</span>
-          )}
-          <Link
-            href={listUrl({ ...query, page: n })}
-            aria-label={`Page ${n}`}
-            aria-current={n === page ? "page" : undefined}
-            className={
-              n === page
-                ? `${box} bg-[#4a1206] font-semibold text-white`
-                : `${box} text-gray-700 hover:bg-orange-50`
-            }
-          >
-            {n}
-          </Link>
-        </span>
-      ))}
-      {page < totalPages && (
-        <Link href={listUrl({ ...query, page: page + 1 })} className={step}>
-          Next
-        </Link>
-      )}
     </nav>
   );
 }
@@ -195,38 +138,13 @@ async function Results({ query }: { query: ArticleQuery }) {
         </nav>
       </div>
 
-      <div className={`${grid} mt-8`}>
-        {result.articles.map((article, index) => (
-          <ArticleCard
-            key={article.id}
-            article={article}
-            titleAs="h2"
-            showExcerpt
-            eager={index < 3}
-            sizes="(min-width: 1280px) 384px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-          >
-            <div className="mt-2 flex items-center gap-4 text-sm text-gray-600">
-              <LikeButton
-                articleId={article.id}
-                title={article.title}
-                likes={article.likes}
-              />
-              <span className="inline-flex items-center gap-1.5 tabular-nums">
-                <MessageCircle className="h-4 w-4" aria-hidden />
-                {article.comments}
-                <span className="sr-only">comments</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5 tabular-nums">
-                <Eye className="h-4 w-4" aria-hidden />
-                {article.views}
-                <span className="sr-only">views</span>
-              </span>
-            </div>
-          </ArticleCard>
-        ))}
-      </div>
+      <ArticleGrid articles={result.articles} titleAs="h2" eager={3} />
 
-      <Pagination query={query} totalPages={result.totalPages} />
+      <Pagination
+        page={query.page}
+        totalPages={result.totalPages}
+        href={(page) => listUrl({ ...query, page })}
+      />
     </>
   );
 }
@@ -235,7 +153,7 @@ function ResultsSkeleton() {
   return (
     <div role="status" aria-label="Loading articles">
       <div className="h-10 border-b border-gray-200" />
-      <div className={`${grid} mt-8`}>
+      <div className={`${gridClass} mt-8`}>
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i}>
             <div className="aspect-[3/2] rounded-lg bg-gray-100 motion-safe:animate-pulse" />
@@ -284,7 +202,7 @@ export default async function BlogsPage({
           <SearchForm
             defaultValue={query.search}
             hidden={{
-              category: query.category,
+              category: query.category || "",
               sort: query.sort === "popular" ? "popular" : "",
             }}
             className="w-full lg:justify-self-end"

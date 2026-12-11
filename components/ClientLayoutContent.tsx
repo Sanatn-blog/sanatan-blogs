@@ -21,7 +21,7 @@ export default function ClientLayoutContent({ children }: ClientLayoutContentPro
   // are public, so they render at once (and in the server HTML, for crawlers)
   // while only the navbar's account area waits for the auth check.
   const authPending = !mounted || loading;
-  const rendersWithoutAuth = ['/', '/blogs', '/about', '/contact'].includes(pathname) || pathname.startsWith('/blogs/');
+  const rendersWithoutAuth = ['/', '/about', '/contact'].includes(pathname) || /^\/(blogs|authors)(\/|$)/.test(pathname);
   if (authPending && !rendersWithoutAuth) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
