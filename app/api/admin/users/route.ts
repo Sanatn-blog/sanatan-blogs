@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
+import Blog from "@/models/Blog";
 import User from "@/models/User";
 import { requireAdmin, AuthenticatedRequest } from "@/middleware/auth";
 import { refreshPublicPages } from "@/lib/publicCache";
@@ -10,6 +11,14 @@ import { unusedUsername } from "@/lib/unusedUsername";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+// Ends on _id, so that equal members keep their place from page to page.
+const sorts: Record<string, Record<string, 1 | -1>> = {
+  newest: { createdAt: -1, _id: -1 },
+  oldest: { createdAt: 1, _id: 1 },
+  name: { name: 1, _id: 1 },
+  login: { lastLogin: -1, _id: -1 },
+};
+
 // GET - List all users with filtering options
 async function getUsersHandler(request: AuthenticatedRequest) {
   try {
@@ -18,65 +27,66 @@ async function getUsersHandler(request: AuthenticatedRequest) {
     const { searchParams } = new URL(request.url);
     const status = searchParams.get("status");
     const role = searchParams.get("role");
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || "10");
+    const page = Math.max(1, Number(searchParams.get("page")) || 1);
+    const limit = Math.max(1, Number(searchParams.get("limit")) || 10);
     const search = searchParams.get("search");
+    const sort = sorts[searchParams.get("sort") ?? ""] ?? sorts.newest;
 
-    // Build query
-    const query: Record<string, unknown> = {};
-    if (status) query.status = status;
-    if (role) query.role = role;
+    const filter: Record<string, unknown> = {};
+    if (role) filter.role = role;
     if (search) {
-      query.$or = [
+      filter.$or = [
         { name: contains(search) },
         { username: contains(search) },
         { email: contains(search) },
       ];
     }
+    const query = status ? { ...filter, status } : filter;
 
-    // Calculate pagination
-    const skip = (page - 1) * limit;
-
-    // Get users with pagination
-    const users = await User.find(query)
-      .select(
-        "name username email phoneNumber avatar role status createdAt lastLogin",
-      )
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit)
-      .lean();
-
-    // Get total count for pagination
-    const totalUsers = await User.countDocuments(query);
-    const totalPages = Math.ceil(totalUsers / limit);
-
-    // Get counts by status for dashboard
-    const statusCounts = await User.aggregate([
-      { $group: { _id: "$status", count: { $sum: 1 } } },
+    const [members, totalUsers, byStatus] = await Promise.all([
+      User.find(query)
+        .select(
+          "name username email phoneNumber avatar role status emailVerified createdAt lastLogin",
+        )
+        .sort(sort)
+        // So that "asha" comes before "Ravi".
+        .collation({ locale: "en" })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      User.countDocuments(query),
+      // For the status tabs, so of everyone the other filters match.
+      User.aggregate<{ _id: string; count: number }>([
+        { $match: filter },
+        { $group: { _id: "$status", count: { $sum: 1 } } },
+      ]),
     ]);
 
-    const counts = {
-      pending: 0,
-      approved: 0,
-      rejected: 0,
-      suspended: 0,
-    };
-
-    statusCounts.forEach((item) => {
-      counts[item._id as keyof typeof counts] = item.count;
-    });
+    const written = await Blog.aggregate<{ _id: unknown; count: number }>([
+      { $match: { author: { $in: members.map((member) => member._id) } } },
+      { $group: { _id: "$author", count: { $sum: 1 } } },
+    ]);
+    const articles = new Map(
+      written.map(({ _id, count }) => [String(_id), count]),
+    );
 
     return NextResponse.json({
-      users,
+      users: members.map((member) => ({
+        ...member,
+        articles: articles.get(String(member._id)) ?? 0,
+      })),
       pagination: {
         currentPage: page,
-        totalPages,
+        totalPages: Math.ceil(totalUsers / limit),
         totalUsers,
-        hasNext: page < totalPages,
-        hasPrev: page > 1,
       },
-      counts,
+      counts: {
+        pending: 0,
+        approved: 0,
+        rejected: 0,
+        suspended: 0,
+        ...Object.fromEntries(byStatus.map(({ _id, count }) => [_id, count])),
+      },
     });
   } catch (error) {
     console.error("Get users error:", error);

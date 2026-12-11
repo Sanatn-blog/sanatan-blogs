@@ -10,7 +10,7 @@ import {
   UserRound,
 } from "lucide-react";
 import DailyChart from "@/components/admin/DailyChart";
-import { StatusBadge, card, count } from "@/components/admin/ui";
+import { Panel, StatusBadge, card, count } from "@/components/admin/ui";
 import {
   Filters,
   LoadFailed,
@@ -106,32 +106,6 @@ export default function AdminOverviewPage() {
         </div>
       )}
     </>
-  );
-}
-
-function Panel({
-  title,
-  aside,
-  className = "",
-  children,
-}: {
-  title: string;
-  /** Shown at the end of the title row. */
-  aside?: React.ReactNode;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section
-      aria-label={title}
-      className={`min-w-0 overflow-hidden ${card} ${className}`}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 pb-3 pt-5">
-        <h2 className="text-lg font-semibold">{title}</h2>
-        {aside}
-      </div>
-      {children}
-    </section>
   );
 }
 

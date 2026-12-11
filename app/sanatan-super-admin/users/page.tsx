@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { controlClass } from "@/components/auth/Field";
 import AddMember from "@/components/admin/AddMember";
 import {
   ConfirmButton,
+  CountTabs,
   ErrorText,
   Results,
   SearchBox,
@@ -21,7 +23,6 @@ import {
 import Avatar from "@/components/articles/Avatar";
 import Pager from "@/components/dashboard/Pager";
 import {
-  Filters,
   PageTitle,
   primaryButton,
   quietButton,
@@ -31,6 +32,7 @@ import { useAction } from "@/hooks/useAction";
 import { useAdmin } from "@/hooks/useAdmin";
 import { useListParams } from "@/hooks/useListParams";
 import { useLoad } from "@/hooks/useLoad";
+import { ADMIN_PATH } from "@/lib/adminSession";
 import { callApi } from "@/lib/callApi";
 import { dateFormat } from "@/lib/dates";
 import { downloadCsv } from "@/lib/downloadCsv";
@@ -43,6 +45,8 @@ interface Member {
   avatar?: string;
   role: string;
   status: string;
+  emailVerified?: boolean;
+  articles: number;
   createdAt: string;
   lastLogin?: string;
 }
@@ -50,10 +54,20 @@ interface Member {
 interface Members {
   users: Member[];
   pagination: { totalPages: number; totalUsers: number };
+  /** By status, of everyone the role and the search match. */
   counts: Record<string, number>;
 }
 
 const statuses = ["pending", "approved", "suspended", "rejected"];
+
+const sorts = [
+  ["", "Newest first"],
+  ["oldest", "Oldest first"],
+  ["name", "Name, A to Z"],
+  ["login", "Last login"],
+] as const;
+
+const select = `${controlClass(false)} text-base`;
 
 const day = (date?: string) =>
   date ? dateFormat.format(new Date(date)) : "Never";
@@ -115,13 +129,23 @@ export default function AdminMembersPage() {
       const all = await callApi<Members>(`/api/admin/users?${params}`);
       downloadCsv(
         "members",
-        ["Name", "Email", "Phone", "Role", "Status", "Joined", "Last login"],
+        [
+          "Name",
+          "Email",
+          "Phone",
+          "Role",
+          "Status",
+          "Articles",
+          "Joined",
+          "Last login",
+        ],
         all.users.map((member) => [
           member.name,
           member.email ?? "",
           member.phoneNumber ?? "",
           roleNames[member.role],
           statusName(member.status),
+          member.articles,
           day(member.createdAt),
           day(member.lastLogin),
         ]),
@@ -150,39 +174,54 @@ export default function AdminMembersPage() {
         </div>
       </PageTitle>
 
-      <div className="mt-8 space-y-4">
-        <Filters
+      <div className="mt-6 space-y-5">
+        <CountTabs
           label="Status"
-          options={[
-            ["", "All"],
+          tabs={[
+            [
+              "",
+              "All",
+              data && statuses.reduce((sum, s) => sum + data.counts[s], 0),
+            ],
             ...statuses.map(
               (value) =>
-                [
-                  value,
-                  data
-                    ? `${statusName(value)} (${data.counts[value]})`
-                    : statusName(value),
-                ] as const,
+                [value, statusName(value), data?.counts[value]] as const,
             ),
           ]}
           value={status}
           onChange={(status) => change({ status })}
         />
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <SearchBox
-            label="Search by name or email"
-            value={search}
-            onChange={(search) => change({ search })}
-          />
-          <div className="sm:w-48">
+        <div className="grid grid-cols-2 gap-3 sm:flex">
+          <div className="col-span-2 sm:mr-auto">
+            <SearchBox
+              label="Search by name or email"
+              value={search}
+              onChange={(search) => change({ search })}
+            />
+          </div>
+          <div className="sm:w-40">
             <select
               aria-label="Role"
               value={role}
               onChange={(event) => change({ role: event.target.value })}
-              className={`${controlClass(false)} text-base`}
+              className={select}
             >
               <option value="">All roles</option>
               {Object.entries(roleNames).map(([value, name]) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="sm:w-44">
+            <select
+              aria-label="Sort by"
+              value={get("sort")}
+              onChange={(event) => change({ sort: event.target.value })}
+              className={select}
+            >
+              {sorts.map(([value, name]) => (
                 <option key={value} value={value}>
                   {name}
                 </option>
@@ -256,8 +295,13 @@ export default function AdminMembersPage() {
                 )}
                 <th className={th}>Member</th>
                 <th className={`hidden md:table-cell ${th}`}>Status</th>
-                <th className={`hidden xl:table-cell ${th}`}>Joined</th>
-                <th className={`hidden xl:table-cell ${th}`}>Last login</th>
+                <th className={`hidden text-right lg:table-cell ${th}`}>
+                  Articles
+                </th>
+                <th className={`hidden lg:table-cell ${th}`}>Joined</th>
+                <th className={`hidden whitespace-nowrap xl:table-cell ${th}`}>
+                  Last login
+                </th>
                 <th className={th}>
                   <span className="sr-only">Actions</span>
                 </th>
@@ -266,10 +310,24 @@ export default function AdminMembersPage() {
             <tbody className="divide-y divide-gray-200">
               {members.map((member) => {
                 const checked = selected.includes(member._id);
+                const approveButton = member.status === "pending" && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-label={`Approve ${member.name}`}
+                    onClick={() => approve(member)}
+                    className={`relative z-[1] bg-white ${secondaryButton}`}
+                  >
+                    Approve
+                  </button>
+                );
                 return (
                   <tr
                     key={member._id}
-                    className={checked ? "bg-orange-50" : undefined}
+                    // The link on the name covers the row.
+                    className={`relative transition-colors ${
+                      checked ? "bg-orange-50" : "hover:bg-orange-50/60"
+                    }`}
                   >
                     {canSelect && (
                       <td className={td}>
@@ -285,12 +343,12 @@ export default function AdminMembersPage() {
                                   : [...selected, member._id],
                               )
                             }
-                            className={checkbox}
+                            className={`relative z-[1] ${checkbox}`}
                           />
                         )}
                       </td>
                     )}
-                    <td className={td}>
+                    <td className={`w-full ${td}`}>
                       <div className="flex items-center gap-4">
                         <div className="hidden sm:block">
                           <Avatar
@@ -300,11 +358,21 @@ export default function AdminMembersPage() {
                           />
                         </div>
                         <div className="min-w-0">
-                          <p className="font-semibold [overflow-wrap:anywhere]">
-                            {member.name}
+                          <p className="[overflow-wrap:anywhere]">
+                            <Link
+                              href={`${ADMIN_PATH}/users/${member._id}`}
+                              className="font-semibold after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-orange-600"
+                            >
+                              {member.name}
+                            </Link>
                             {member.role !== "user" && (
-                              <span className="ml-2 whitespace-nowrap text-sm font-medium text-orange-700">
+                              <span className="ml-2 whitespace-nowrap rounded-full bg-[#4a1206] px-2 py-0.5 text-xs font-medium text-white">
                                 {roleNames[member.role]}
+                              </span>
+                            )}
+                            {member._id === me?._id && (
+                              <span className="ml-2 text-sm text-gray-600">
+                                You
                               </span>
                             )}
                           </p>
@@ -312,16 +380,26 @@ export default function AdminMembersPage() {
                             {member.email ?? member.phoneNumber}
                           </p>
                           <div className="mt-2 md:hidden">
-                            <StatusBadge status={member.status} />
+                            <Status member={member} />
                           </div>
+                          {approveButton && (
+                            <div className="mt-3 sm:hidden">{approveButton}</div>
+                          )}
                         </div>
                       </div>
                     </td>
                     <td className={`hidden md:table-cell ${td}`}>
-                      <StatusBadge status={member.status} />
+                      <Status member={member} />
                     </td>
                     <td
-                      className={`hidden whitespace-nowrap text-gray-600 xl:table-cell ${td}`}
+                      className={`hidden text-right tabular-nums lg:table-cell ${td} ${
+                        member.articles ? "" : "text-gray-500"
+                      }`}
+                    >
+                      {member.articles.toLocaleString("en-IN")}
+                    </td>
+                    <td
+                      className={`hidden whitespace-nowrap text-gray-600 lg:table-cell ${td}`}
                     >
                       {day(member.createdAt)}
                     </td>
@@ -331,25 +409,14 @@ export default function AdminMembersPage() {
                       {day(member.lastLogin)}
                     </td>
                     <td className={td}>
-                      <div className="flex flex-col items-stretch justify-end gap-2 sm:flex-row">
-                        {member.status === "pending" && (
-                          <button
-                            type="button"
-                            disabled={busy}
-                            aria-label={`Approve ${member.name}`}
-                            onClick={() => approve(member)}
-                            className={secondaryButton}
-                          >
-                            Approve
-                          </button>
+                      <div className="flex items-center justify-end gap-3">
+                        {approveButton && (
+                          <div className="hidden sm:block">{approveButton}</div>
                         )}
-                        <Link
-                          href={`/sanatan-super-admin/users/${member._id}`}
-                          aria-label={`Manage ${member.name}`}
-                          className={secondaryButton}
-                        >
-                          Manage
-                        </Link>
+                        <ChevronRight
+                          className="h-5 w-5 shrink-0 text-gray-500"
+                          aria-hidden
+                        />
                       </div>
                     </td>
                   </tr>
@@ -374,6 +441,19 @@ export default function AdminMembersPage() {
             list.reload();
           }}
         />
+      )}
+    </>
+  );
+}
+
+function Status({ member }: { member: Member }) {
+  return (
+    <>
+      <StatusBadge status={member.status} />
+      {member.status === "pending" && !member.emailVerified && (
+        <span className="mt-1 block whitespace-nowrap text-xs text-gray-600">
+          Email not confirmed
+        </span>
       )}
     </>
   );

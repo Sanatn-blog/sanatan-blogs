@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronDown } from "lucide-react";
 import Avatar from "@/components/articles/Avatar";
 import Field, { controlClass } from "@/components/auth/Field";
 import PasswordRules, {
@@ -13,14 +13,13 @@ import {
   ConfirmButton,
   ErrorText,
   Facts,
+  Panel,
   SelectField,
   StatusBadge,
-  card,
   count,
   roleNames,
   statusName,
 } from "@/components/admin/ui";
-import { Section } from "@/components/dashboard/settings/Section";
 import {
   LoadFailed,
   Skeleton,
@@ -31,6 +30,7 @@ import {
 import { useAction } from "@/hooks/useAction";
 import { useAdmin } from "@/hooks/useAdmin";
 import { useLoad } from "@/hooks/useLoad";
+import { ADMIN_PATH } from "@/lib/adminSession";
 import { callApi } from "@/lib/callApi";
 import { dateFormat, dateTimeFormat } from "@/lib/dates";
 
@@ -70,7 +70,7 @@ export default function AdminMemberPage() {
   return (
     <>
       <Link
-        href="/sanatan-super-admin/users"
+        href={`${ADMIN_PATH}/users`}
         className={`inline-flex min-h-11 items-center gap-2 ${textLink}`}
       >
         <ArrowLeft className="h-4 w-4" aria-hidden />
@@ -92,119 +92,183 @@ function MemberDetails({ member, onChanged }: PartProps) {
   const { user: me } = useAdmin();
   const superAdmin = me?.role === "super_admin";
   const own = member._id === me?._id;
-  const allowed = superAdmin || member.role !== "super_admin";
+  const allowed = !own && (superAdmin || member.role !== "super_admin");
 
   return (
     <>
-      <header className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-4">
-        <Avatar name={member.name} src={member.avatar} size={72} />
-        <div className="min-w-0 flex-1">
-          <h1 className="break-words font-display text-3xl sm:text-4xl">
+      <header className="mb-8 mt-4 flex flex-wrap items-center gap-x-5 gap-y-4">
+        <Avatar name={member.name} src={member.avatar} size={64} />
+        <div className="min-w-0 flex-1 basis-52">
+          <h1 className="font-display text-3xl [overflow-wrap:anywhere] sm:text-4xl">
             {member.name}
           </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
+          <div className="mt-1.5 flex flex-wrap items-center gap-3">
             <StatusBadge status={member.status} />
             <span className="text-gray-600">{roleNames[member.role]}</span>
           </div>
         </div>
-        <Link href={`/authors/${member._id}`} className={secondaryButton}>
+        <Link
+          href={`/authors/${member._id}`}
+          className={`bg-white ${secondaryButton}`}
+        >
           Public profile
         </Link>
       </header>
 
-      <div className={`mt-8 p-6 ${card}`}>
-        <Facts
-          facts={[
-            ["Email", member.email || "None"],
-            ["Email confirmed", member.emailVerified ? "Yes" : "No"],
-            ["Phone", member.phoneNumber || "None"],
-            ["Username", member.username || "None"],
-            ["Joined", dateFormat.format(new Date(member.createdAt))],
-            [
-              "Last login",
-              member.lastLogin
-                ? dateTimeFormat.format(new Date(member.lastLogin))
-                : "Never",
-            ],
-          ]}
-        />
-      </div>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] xl:grid-rows-[auto_auto_1fr]">
+        <Panel title="Details" className="xl:col-start-1">
+          <div className="px-5 pb-5">
+            <Facts
+              facts={[
+                ["Email", member.email || "None"],
+                ["Email confirmed", member.emailVerified ? "Yes" : "No"],
+                ["Phone", member.phoneNumber || "None"],
+                ["Username", member.username || "None"],
+                ["Joined", dateFormat.format(new Date(member.createdAt))],
+                [
+                  "Last login",
+                  member.lastLogin
+                    ? dateTimeFormat.format(new Date(member.lastLogin))
+                    : "Never",
+                ],
+              ]}
+            />
+          </div>
+        </Panel>
 
-      <div className="mt-10 grid gap-x-10 gap-y-10 pb-12 xl:grid-cols-2">
-        <section aria-labelledby="member-articles">
-          <h2 id="member-articles" className="font-display text-2xl">
-            {count(member.blogsCount, "article")}
-          </h2>
-          {member.recentBlogs.length > 0 && (
-            <ul className={`mt-4 divide-y divide-gray-200 ${card}`}>
-              {member.recentBlogs.map((article) => (
-                <li
-                  key={article._id}
-                  className="flex items-start justify-between gap-4 px-5 py-3.5"
-                >
-                  <div className="min-w-0">
-                    <Link
-                      href={
-                        article.status === "published"
-                          ? `/blogs/${article.slug}`
-                          : `/write-blog?edit=${article._id}`
-                      }
-                      className="break-words font-medium underline-offset-4 hover:text-orange-700 hover:underline"
-                    >
-                      {article.title}
-                    </Link>
-                    <p className="text-sm text-gray-600">
-                      {dateFormat.format(new Date(article.createdAt))}
-                    </p>
+        {/* Beside everything on wide screens, right after the details on others. */}
+        <div className="space-y-6 xl:col-start-2 xl:row-span-3 xl:row-start-1">
+          {allowed ? (
+            <>
+              <Access
+                // Starts over from what was saved.
+                key={`${member.status} ${member.role}`}
+                member={member}
+                onChanged={onChanged}
+                canSetRole={superAdmin}
+              />
+              {(superAdmin || member.role === "user") && (
+                <Panel title="Account">
+                  <div className="divide-y divide-gray-200 border-t border-gray-200">
+                    {superAdmin && (
+                      <Profile member={member} onChanged={onChanged} />
+                    )}
+                    <Password member={member} />
+                    {superAdmin && <Remove member={member} />}
                   </div>
-                  <StatusBadge status={article.status} />
+                </Panel>
+              )}
+            </>
+          ) : (
+            <Panel title="Access">
+              <p className="px-5 pb-5 text-gray-600">
+                {own ? (
+                  <>
+                    This is your own account, so you cannot change its access.
+                    Your password is in{" "}
+                    <Link href={`${ADMIN_PATH}/settings`} className={textLink}>
+                      Settings
+                    </Link>
+                    .
+                  </>
+                ) : (
+                  "Only a super admin can change this account."
+                )}
+              </p>
+            </Panel>
+          )}
+        </div>
+
+        <Panel
+          title={count(member.blogsCount, "article")}
+          aside={<Latest shown={member.recentBlogs} of={member.blogsCount} />}
+          className="xl:col-start-1"
+        >
+          {member.recentBlogs.length > 0 && (
+            <ul className="divide-y divide-gray-200 border-t border-gray-200">
+              {member.recentBlogs.map((article) => (
+                <li key={article._id}>
+                  <Link
+                    href={`${ADMIN_PATH}/content?${new URLSearchParams({
+                      search: article.title.slice(0, 100),
+                    })}`}
+                    className="flex items-start justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-orange-50/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-orange-600"
+                  >
+                    <span className="min-w-0">
+                      <span className="line-clamp-2 font-medium [overflow-wrap:anywhere]">
+                        {article.title || "Untitled article"}
+                      </span>
+                      <span className="mt-0.5 block text-sm text-gray-600">
+                        {dateFormat.format(new Date(article.createdAt))}
+                      </span>
+                    </span>
+                    <StatusBadge status={article.status} />
+                  </Link>
                 </li>
               ))}
             </ul>
           )}
-        </section>
-        <section aria-labelledby="member-comments">
-          <h2 id="member-comments" className="font-display text-2xl">
-            {count(member.commentsCount, "comment")}
-          </h2>
+        </Panel>
+
+        <Panel
+          title={count(member.commentsCount, "comment")}
+          aside={
+            <Latest shown={member.recentComments} of={member.commentsCount} />
+          }
+          className="xl:col-start-1"
+        >
           {member.recentComments.length > 0 && (
-            <ul className={`mt-4 divide-y divide-gray-200 ${card}`}>
+            <ul className="divide-y divide-gray-200 border-t border-gray-200">
               {member.recentComments.map((comment) => (
                 <li key={comment._id} className="px-5 py-3.5">
-                  <p className="line-clamp-3 break-words">{comment.content}</p>
-                  <p className="text-sm text-gray-600">
+                  <p className="line-clamp-3 [overflow-wrap:anywhere]">
+                    {comment.content}
+                  </p>
+                  <p className="mt-0.5 text-sm text-gray-600">
                     {dateFormat.format(new Date(comment.createdAt))}
                   </p>
                 </li>
               ))}
             </ul>
           )}
-        </section>
+        </Panel>
       </div>
-
-      {own ? (
-        <p className="border-t border-gray-200 pt-8 text-gray-600">
-          This is your own account. You can change it in{" "}
-          <Link href="/dashboard/settings" className={textLink}>
-            your settings
-          </Link>
-          .
-        </p>
-      ) : !allowed ? (
-        <p className="border-t border-gray-200 pt-8 text-gray-600">
-          Only a super admin can change this account.
-        </p>
-      ) : (
-        <>
-          <Access member={member} onChanged={onChanged} canSetRole={superAdmin} />
-          {superAdmin && <Profile member={member} onChanged={onChanged} />}
-          {(superAdmin || member.role === "user") && (
-            <Password member={member} />
-          )}
-          {superAdmin && <Remove member={member} />}
-        </>
-      )}
     </>
+  );
+}
+
+/** Says so when a list shows only the newest of them. */
+function Latest({ shown, of }: { shown: unknown[]; of: number }) {
+  if (shown.length === 0 || shown.length >= of) return null;
+  return (
+    <span className="text-sm text-gray-600">Newest {shown.length} shown</span>
+  );
+}
+
+/** One row of the account panel, closed until it is needed. */
+function Fold({
+  title,
+  text,
+  children,
+}: {
+  title: string;
+  text?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <details className="group">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 font-medium transition-colors hover:bg-orange-50/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-orange-600 [&::-webkit-details-marker]:hidden">
+        {title}
+        <ChevronDown
+          className="h-5 w-5 shrink-0 text-gray-500 transition-transform group-open:rotate-180"
+          aria-hidden
+        />
+      </summary>
+      <div className="px-5 pb-5 pt-1">
+        {text && <p className="mb-5 text-sm text-gray-600">{text}</p>}
+        {children}
+      </div>
+    </details>
   );
 }
 
@@ -232,12 +296,11 @@ function Access({
   };
 
   return (
-    <Section
-      id="access"
-      title="Access"
-      text="Only active members can write, comment and use their dashboard."
-    >
-      <form onSubmit={submit} className="space-y-5">
+    <Panel title="Access">
+      <form onSubmit={submit} className="space-y-5 px-5 pb-5">
+        <p className="text-sm text-gray-600">
+          Only active members can write, comment and use their dashboard.
+        </p>
         <SelectField
           id="status"
           label="Status"
@@ -270,7 +333,7 @@ function Access({
         </button>
         <ErrorText>{error}</ErrorText>
       </form>
-    </Section>
+    </Panel>
   );
 }
 
@@ -294,9 +357,8 @@ function Profile({ member, onChanged }: PartProps) {
   };
 
   return (
-    <Section
-      id="profile"
-      title="Profile"
+    <Fold
+      title="Edit profile"
       text="Shown on their public page and next to their articles."
     >
       <form onSubmit={submit} className="space-y-5">
@@ -335,7 +397,7 @@ function Profile({ member, onChanged }: PartProps) {
         </button>
         <ErrorText>{error}</ErrorText>
       </form>
-    </Section>
+    </Fold>
   );
 }
 
@@ -356,9 +418,8 @@ function Password({ member }: { member: Member }) {
   };
 
   return (
-    <Section
-      id="password"
-      title="New password"
+    <Fold
+      title="Set a new password"
       text="If they cannot use “Forgot password?” themselves. They are not told, so pass it on."
     >
       <form onSubmit={submit} className="space-y-5">
@@ -380,7 +441,7 @@ function Password({ member }: { member: Member }) {
         </button>
         <ErrorText>{error}</ErrorText>
       </form>
-    </Section>
+    </Fold>
   );
 }
 
@@ -393,11 +454,11 @@ function Remove({ member }: { member: Member }) {
       () => callApi(`/api/admin/users/${member._id}`, "DELETE"),
       `${member.name} deleted`,
     );
-    if (ok) router.push("/sanatan-super-admin/users");
+    if (ok) router.push(`${ADMIN_PATH}/users`);
   };
 
   return (
-    <Section id="delete" title="Delete account">
+    <Fold title="Delete account">
       {member.blogsCount > 0 ? (
         <p className="text-gray-600">
           This member has {count(member.blogsCount, "article")}. Delete those
@@ -412,6 +473,6 @@ function Remove({ member }: { member: Member }) {
         />
       )}
       <ErrorText>{error}</ErrorText>
-    </Section>
+    </Fold>
   );
 }
