@@ -2,6 +2,7 @@ import { cache } from "react";
 import mongoose from "mongoose";
 import connectDB from "@/lib/mongodb";
 import { PUBLISHED } from "@/lib/blogLookup";
+import { cachePublic } from "@/lib/publicCache";
 import { SOCIAL_LINKS, socialUrl } from "@/lib/socialLinks";
 import Blog from "@/models/Blog";
 import User from "@/models/User";
@@ -118,10 +119,9 @@ const joinedFormat = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata",
 });
 
-/** Cached for the request: the page and its metadata both need it. */
-export const getAuthor = cache(
+const readAuthor = cachePublic(
+  "author",
   async (id: string): Promise<AuthorProfile | null> => {
-    if (!mongoose.isValidObjectId(id)) return null;
     await connectDB();
 
     const user = await User.findOne({ _id: id, status: "approved" })
@@ -145,4 +145,10 @@ export const getAuthor = cache(
       achievements: user.achievements || [],
     };
   },
+);
+
+/** Cached for the request too: the page and its metadata both need it. */
+export const getAuthor = cache(
+  async (id: string): Promise<AuthorProfile | null> =>
+    mongoose.isValidObjectId(id) ? readAuthor(id) : null,
 );

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
 import { verifyToken } from "@/lib/jwt";
+import { refreshPublicPages } from "@/lib/publicCache";
 
 // Force dynamic rendering and disable caching for fresh follow data
 export const dynamic = "force-dynamic";
@@ -79,6 +80,7 @@ export async function POST(request: NextRequest) {
       await User.findByIdAndUpdate(targetUserId, {
         $pull: { followers: decoded.userId },
       });
+      refreshPublicPages();
 
       // Get updated target user to get accurate follower count
       const updatedTargetUser = await User.findById(targetUserId);
@@ -97,6 +99,7 @@ export async function POST(request: NextRequest) {
       await User.findByIdAndUpdate(targetUserId, {
         $addToSet: { followers: decoded.userId },
       });
+      refreshPublicPages();
 
       // Create notification for followed user (async, don't wait)
       const { createFollowNotification } = await import("@/lib/notifications");

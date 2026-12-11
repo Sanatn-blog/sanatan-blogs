@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import ArticleCard from "@/components/articles/ArticleCard";
@@ -6,12 +5,12 @@ import SearchForm from "@/components/articles/SearchForm";
 import WriteSection from "@/components/home/WriteSection";
 import type { HomeData } from "@/lib/articles";
 
-type DataProps = { data: Promise<HomeData | null> };
+type DataProps = { data: HomeData | null };
 
 const container = "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8";
 
-async function Topics({ data }: DataProps) {
-  const topics = (await data)?.topics ?? [];
+function Topics({ data }: DataProps) {
+  const topics = data?.topics ?? [];
   if (topics.length === 0) return null;
 
   return (
@@ -32,33 +31,32 @@ async function Topics({ data }: DataProps) {
   );
 }
 
-async function FeaturedArticle({ data }: DataProps) {
-  const result = await data;
-  const latest = result?.articles[0];
+function FeaturedArticle({ data }: DataProps) {
+  const latest = data?.articles[0];
   if (latest) return <ArticleCard article={latest} featured />;
 
   return (
     <div className="rounded-lg border border-gray-200 bg-orange-50 p-8">
       <h2 className="font-display text-2xl text-gray-900">
-        {result ? "The first article is on its way" : "Articles did not load"}
+        {data ? "The first article is on its way" : "Articles did not load"}
       </h2>
       <p className="mt-2 text-gray-700">
-        {result
+        {data
           ? "Nothing is published yet. Create an account to write one."
           : "Refresh the page, or open the full list to try again."}
       </p>
       <Link
-        href={result ? "/register" : "/blogs"}
+        href={data ? "/register" : "/blogs"}
         className="mt-4 inline-block font-semibold text-orange-700 underline underline-offset-4"
       >
-        {result ? "Create an account" : "Open all articles"}
+        {data ? "Create an account" : "Open all articles"}
       </Link>
     </div>
   );
 }
 
-async function MoreArticles({ data }: DataProps) {
-  const articles = (await data)?.articles.slice(1) ?? [];
+function MoreArticles({ data }: DataProps) {
+  const articles = data?.articles.slice(1) ?? [];
   if (articles.length === 0) return null;
 
   return (
@@ -89,16 +87,6 @@ async function MoreArticles({ data }: DataProps) {
   );
 }
 
-function FeaturedSkeleton() {
-  return (
-    <div role="status" aria-label="Loading the latest article">
-      <div className="aspect-[3/2] rounded-lg bg-gray-100 motion-safe:animate-pulse" />
-      <div className="mt-5 h-7 w-4/5 rounded bg-gray-100" />
-      <div className="mt-3 h-4 w-2/5 rounded bg-gray-100" />
-    </div>
-  );
-}
-
 export default function HomePage({ data }: DataProps) {
   return (
     <div className="bg-white">
@@ -116,19 +104,13 @@ export default function HomePage({ data }: DataProps) {
 
           <SearchForm className="mt-8" />
 
-          <Suspense fallback={<div className="mt-5 h-10" />}>
-            <Topics data={data} />
-          </Suspense>
+          <Topics data={data} />
         </div>
 
-        <Suspense fallback={<FeaturedSkeleton />}>
-          <FeaturedArticle data={data} />
-        </Suspense>
+        <FeaturedArticle data={data} />
       </section>
 
-      <Suspense fallback={null}>
-        <MoreArticles data={data} />
-      </Suspense>
+      <MoreArticles data={data} />
 
       <WriteSection />
     </div>

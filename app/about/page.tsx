@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import Link from "next/link";
 import ArticleCard from "@/components/articles/ArticleCard";
 import WriteSection from "@/components/home/WriteSection";
-import { getArticlePage } from "@/lib/articles";
+import { getArticlePage, type Article } from "@/lib/articles";
 import { tiro } from "@/lib/fonts";
+import { keepLastGoodPage } from "@/lib/publicCache";
 
 export const metadata: Metadata = {
   title: "About",
@@ -13,7 +13,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/about" },
 };
 
-export const dynamic = "force-dynamic";
+// Served ready-made; edits show at once through refreshPublicPages.
+export const revalidate = 300;
 
 const container = "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8";
 
@@ -51,14 +52,7 @@ const values = [
   },
 ];
 
-async function MostRead() {
-  const result = await getArticlePage({
-    search: "",
-    category: "",
-    sort: "popular",
-    page: 1,
-  });
-  const articles = result?.articles.slice(0, 3) ?? [];
+function MostRead({ articles }: { articles: Article[] }) {
   if (articles.length === 0) return null;
 
   return (
@@ -92,7 +86,10 @@ async function MostRead() {
   );
 }
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const popular = await getArticlePage({ sort: "popular", page: 1 });
+  if (!popular) keepLastGoodPage("About page");
+
   return (
     <div className={`${tiro.variable} min-h-screen bg-white`}>
       <section
@@ -156,9 +153,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <Suspense fallback={null}>
-        <MostRead />
-      </Suspense>
+      <MostRead articles={popular?.articles.slice(0, 3) ?? []} />
 
       <WriteSection />
     </div>

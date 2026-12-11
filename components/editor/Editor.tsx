@@ -219,6 +219,8 @@ export default function Editor({
           published ? "Your article is updated" : "Your article is published",
         );
         router.push(`/blogs/${blog._id}`);
+        // Drop any copy from before this edit that the browser still holds.
+        router.refresh();
         return;
       }
       if (!id) {

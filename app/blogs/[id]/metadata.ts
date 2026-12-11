@@ -1,30 +1,7 @@
 import { Metadata } from "next";
-import connectDB from "@/lib/mongodb";
-import Blog from "@/models/Blog";
-import { publishedBlogFilter } from "@/lib/blogLookup";
+import { getArticle } from "@/lib/articles";
 import { SITE_URL } from "@/lib/siteUrl";
 import { isUsableSlug } from "@/lib/slug";
-
-interface BlogMetaSource {
-  _id: { toString(): string };
-  title: string;
-  slug?: string;
-  excerpt: string;
-  seo?: {
-    metaTitle?: string;
-    metaDescription?: string;
-    metaKeywords?: string[];
-  };
-  author?: {
-    _id?: { toString(): string };
-    name?: string;
-  };
-  publishedAt?: Date;
-  updatedAt: Date;
-  category: string;
-  tags: string[];
-  featuredImage?: string;
-}
 
 const NOT_FOUND: Metadata = {
   title: "Blog Not Found",
@@ -47,10 +24,10 @@ const NOT_FOUND: Metadata = {
  * written in Hindi produces a slug with no letters left in it. Those fall back
  * to the id rather than canonicalising to a meaningless URL.
  */
-function canonicalPathFor(blog: { _id: { toString(): string }; slug?: string }) {
+function canonicalPathFor(blog: { id: string; slug: string | null }) {
   const slug = blog.slug?.trim();
 
-  return `/blogs/${isUsableSlug(slug) ? slug : blog._id.toString()}`;
+  return `/blogs/${isUsableSlug(slug) ? slug : blog.id}`;
 }
 
 export async function generateMetadata({
@@ -61,27 +38,17 @@ export async function generateMetadata({
   try {
     const { id } = await params;
 
-    // Read straight from the database. This used to fetch the site's own HTTP
-    // API, which meant the server called itself over the network on every
-    // render - and pointed at whatever SITE_URL said, so it broke outright
-    // whenever that did not match the port the server was actually listening on.
-    await connectDB();
-
-    const blog = await Blog.findOne(publishedBlogFilter(id))
-      .select(
-        "title slug excerpt seo author publishedAt updatedAt category tags featuredImage",
-      )
-      .populate("author", "name")
-      .lean<BlogMetaSource | null>();
+    // The same read the page makes; it only reaches the database once.
+    const blog = await getArticle(id);
 
     if (!blog) return NOT_FOUND;
 
     const canonical = canonicalPathFor(blog);
     const shareUrl = `${SITE_URL}${canonical}`;
-    const imageUrl = blog.featuredImage || `${SITE_URL}/og-image.jpg`;
+    const imageUrl = blog.image || `${SITE_URL}/og-image.jpg`;
 
     // Truncate description to optimal length (150-160 characters for best SEO)
-    const metaDescription = blog.seo?.metaDescription || blog.excerpt || "";
+    const metaDescription = blog.seo.metaDescription || blog.description;
     const truncatedDescription =
       metaDescription.length > 155
         ? `${metaDescription.substring(0, 152)}...`
@@ -90,27 +57,27 @@ export async function generateMetadata({
     // Generate focus keywords from title and tags
     const focusKeywords = [
       blog.title,
-      ...(blog.tags || []),
+      ...blog.tags,
       blog.category,
       "Sanatan Dharma",
       "spiritual wisdom",
     ].slice(0, 10);
 
-    const authorName = blog.author?.name || "Sanatan Blogs";
-    const publishedTime = (blog.publishedAt || blog.updatedAt)?.toISOString();
-    const modifiedTime = blog.updatedAt?.toISOString();
+    const authorName = blog.author;
+    const publishedTime = blog.publishedAt;
+    const modifiedTime = blog.updatedAt;
 
     return {
-      title: blog.seo?.metaTitle || `${blog.title} | Sanatan Blogs`,
+      title: blog.seo.metaTitle || `${blog.title} | Sanatan Blogs`,
       description: truncatedDescription,
-      keywords: blog.seo?.metaKeywords?.length
+      keywords: blog.seo.metaKeywords?.length
         ? blog.seo.metaKeywords
         : focusKeywords,
       authors: [
         {
           name: authorName,
-          url: blog.author?._id
-            ? `${SITE_URL}/authors/${blog.author._id.toString()}`
+          url: blog.writer
+            ? `${SITE_URL}/authors/${blog.writer.id}`
             : undefined,
         },
       ],
@@ -130,7 +97,7 @@ export async function generateMetadata({
       },
       openGraph: {
         title: blog.title,
-        description: blog.excerpt,
+        description: blog.description,
         url: shareUrl,
         siteName: "Sanatan Blogs",
         images: [
@@ -165,10 +132,10 @@ export async function generateMetadata({
       },
       other: {
         "article:author": authorName,
-        "article:published_time": publishedTime || "",
-        "article:modified_time": modifiedTime || "",
+        "article:published_time": publishedTime,
+        "article:modified_time": modifiedTime,
         "article:section": blog.category,
-        "article:tag": (blog.tags || []).join(", "),
+        "article:tag": blog.tags.join(", "),
       },
     };
   } catch (error) {

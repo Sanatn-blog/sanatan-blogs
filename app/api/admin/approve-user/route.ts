@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import User from '@/models/User';
 import { requireAuth, AuthenticatedRequest } from '@/middleware/auth';
+import { refreshPublicPages } from '@/lib/publicCache';
 
 async function approveUserHandler(request: AuthenticatedRequest) {
   try {
@@ -44,6 +45,7 @@ async function approveUserHandler(request: AuthenticatedRequest) {
 
     user.status = 'approved';
     await user.save();
+    refreshPublicPages();
 
     return NextResponse.json({
       message: 'User approved successfully',

@@ -3,6 +3,7 @@ import connectDB from '@/lib/mongodb';
 import Blog from '@/models/Blog';
 import User from '@/models/User';
 import { requireAuth, AuthenticatedRequest } from '@/middleware/auth';
+import { refreshPublicPages } from '@/lib/publicCache';
 
 async function banBlogHandler(request: AuthenticatedRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -48,6 +49,7 @@ async function banBlogHandler(request: AuthenticatedRequest, { params }: { param
     blog.isPublished = false;
     blog.publishedAt = null;
     await blog.save();
+    refreshPublicPages();
 
     console.log(`Blog banned successfully by ${request.user?.role}`);
 

@@ -5,6 +5,7 @@ import Comment from "@/models/Comment";
 import Blog from "@/models/Blog";
 import { publishedBlogFilter } from "@/lib/blogLookup";
 import { requireAuth, AuthenticatedRequest } from "@/middleware/auth";
+import { refreshPublicPages } from "@/lib/publicCache";
 
 // Force dynamic rendering and disable caching for fresh comments
 export const dynamic = "force-dynamic";
@@ -158,6 +159,7 @@ async function createCommentHandler(
       await Blog.findByIdAndUpdate(blog._id, {
         $push: { comments: comment._id },
       });
+      refreshPublicPages();
     }
 
     // If this is a reply, add it to parent comment's replies

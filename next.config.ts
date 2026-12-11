@@ -22,6 +22,12 @@ const nextConfig: NextConfig = {
     qualities: [75, 90],
   },
 
+  // Public pages are prerendered, and the browser would otherwise reuse a
+  // visited one for five minutes. 30 seconds is the least Next.js allows.
+  experimental: {
+    staleTimes: { static: 30 },
+  },
+
   // Compression for better performance
   compress: true,
 

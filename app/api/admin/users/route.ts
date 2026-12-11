@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
 import { requireAdmin, AuthenticatedRequest } from "@/middleware/auth";
+import { refreshPublicPages } from "@/lib/publicCache";
 
 // Force dynamic rendering and disable caching for fresh user list
 export const dynamic = "force-dynamic";
@@ -122,6 +123,7 @@ async function updateUserStatusHandler(request: AuthenticatedRequest) {
     }
 
     await user.save();
+    refreshPublicPages();
 
     // Log the admin action (you could create an audit log model)
     console.log(
@@ -188,6 +190,7 @@ async function deleteUserHandler(request: AuthenticatedRequest) {
     // await Comment.deleteMany({ author: userId });
 
     await User.findByIdAndDelete(userId);
+    refreshPublicPages();
 
     console.log(
       `Super admin ${request.user?.email} deleted user ${user.email}`,

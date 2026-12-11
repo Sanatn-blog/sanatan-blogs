@@ -22,7 +22,13 @@ import { SITE_URL } from "@/lib/siteUrl";
 
 export { generateMetadata } from "./metadata";
 
-export const dynamic = "force-dynamic";
+// Served ready-made; edits show at once through refreshPublicPages.
+export const revalidate = 300;
+
+/** Each article is rendered on its first visit and kept, not at build time. */
+export function generateStaticParams() {
+  return [];
+}
 
 const column = "mx-auto w-full max-w-[43rem]";
 

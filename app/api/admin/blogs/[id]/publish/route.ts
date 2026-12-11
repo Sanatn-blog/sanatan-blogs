@@ -3,6 +3,7 @@ import connectDB from "@/lib/mongodb";
 import Blog from "@/models/Blog";
 import { articleProblems } from "@/lib/articleRules";
 import { requireAuth, AuthenticatedRequest } from "@/middleware/auth";
+import { refreshPublicPages } from "@/lib/publicCache";
 
 async function publishBlogHandler(
   request: AuthenticatedRequest,
@@ -51,6 +52,7 @@ async function publishBlogHandler(
     blog.isPublished = true;
     blog.publishedAt = new Date();
     await blog.save();
+    refreshPublicPages();
 
     console.log(`Blog published successfully by ${request.user?.role}`);
 

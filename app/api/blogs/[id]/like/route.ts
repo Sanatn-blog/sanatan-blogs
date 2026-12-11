@@ -3,6 +3,7 @@ import connectDB from "@/lib/mongodb";
 import Blog from "@/models/Blog";
 import { blogIdOrSlugBranches } from "@/lib/blogLookup";
 import { verifyToken } from "@/lib/jwt";
+import { refreshPublicPages } from "@/lib/publicCache";
 
 // Force dynamic rendering and disable caching for fresh like data
 export const dynamic = "force-dynamic";
@@ -63,6 +64,7 @@ export async function POST(
       await Blog.findByIdAndUpdate(blog._id, {
         $pull: { likes: userId },
       });
+      refreshPublicPages();
 
       return NextResponse.json({
         message: "Blog unliked successfully",
@@ -74,6 +76,7 @@ export async function POST(
       await Blog.findByIdAndUpdate(blog._id, {
         $addToSet: { likes: userId },
       });
+      refreshPublicPages();
 
       // Create notification for blog author (async, don't wait)
       const { createLikeNotification } = await import("@/lib/notifications");

@@ -3,6 +3,7 @@ import Link from "next/link";
 import Avatar from "@/components/articles/Avatar";
 import { getAuthors } from "@/lib/authors";
 import { tiro } from "@/lib/fonts";
+import { keepLastGoodPage } from "@/lib/publicCache";
 
 export const metadata: Metadata = {
   title: "Authors",
@@ -11,7 +12,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/authors" },
 };
 
-export const dynamic = "force-dynamic";
+// Served ready-made; edits show at once through refreshPublicPages.
+export const revalidate = 300;
 
 const textLink =
   "font-semibold text-orange-700 underline-offset-4 hover:underline";
@@ -20,6 +22,7 @@ const isHindi = (text: string) => /\p{Script=Devanagari}/u.test(text);
 
 export default async function AuthorsPage() {
   const authors = await getAuthors();
+  if (!authors) keepLastGoodPage("Author list");
 
   return (
     <div className={`${tiro.variable} min-h-screen bg-white`}>
