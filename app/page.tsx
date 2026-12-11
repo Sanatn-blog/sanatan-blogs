@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { tiro } from "@/lib/fonts";
+import { getHomeData } from "@/lib/articles";
 import HomePage from "./HomePage";
 
 // Force dynamic rendering for fresh content
@@ -57,5 +59,10 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <HomePage />;
+  // Not awaited: the page streams its shell first and fills in the articles.
+  return (
+    <div className={tiro.variable}>
+      <HomePage data={getHomeData()} />
+    </div>
+  );
 }

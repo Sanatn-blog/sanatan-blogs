@@ -1,321 +1,166 @@
-import {
-  Shield,
-  Users,
-  BookOpen,
-  Heart,
-  Target,
-  Award,
-  Lock,
-  FileText,
-  Image, 
-  TrendingUp,
-  UserCog,
-  Smartphone,
-} from "lucide-react";
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import Link from "next/link";
+import ArticleCard from "@/components/articles/ArticleCard";
+import WriteSection from "@/components/home/WriteSection";
+import { getArticlePage } from "@/lib/articles";
+import { tiro } from "@/lib/fonts";
+
+export const metadata: Metadata = {
+  title: "About",
+  description:
+    "Sanatan Blogs is a place to read and write about Sanatan Dharma, the Vedas, Upanishads, yoga and daily life, in Hindi and English.",
+  alternates: { canonical: "/about" },
+};
+
+export const dynamic = "force-dynamic";
+
+const container = "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8";
+
+const uses = [
+  {
+    heading: "If you read",
+    items: [
+      "Every article is free, and you do not need an account.",
+      "Search by word, or browse by category.",
+      "With an account you can like, comment, bookmark and follow writers.",
+    ],
+  },
+  {
+    heading: "If you write",
+    items: [
+      "Write in Hindi or English, with a cover and images inside the article.",
+      "Keep drafts until you are ready to publish.",
+      "Get a notification when someone comments on your article or likes it.",
+    ],
+  },
+];
+
+const values = [
+  {
+    heading: "Quality",
+    text: "Articles should be thoughtful and worth a reader’s time.",
+  },
+  {
+    heading: "Respect",
+    text: "Disagreement is welcome in the comments. Disrespect is not.",
+  },
+  {
+    heading: "Trust",
+    text: "Our admins can take down an article or suspend an account that harms the community.",
+  },
+];
+
+async function MostRead() {
+  const result = await getArticlePage({
+    search: "",
+    category: "",
+    sort: "popular",
+    page: 1,
+  });
+  const articles = result?.articles.slice(0, 3) ?? [];
+  if (articles.length === 0) return null;
+
+  return (
+    <section aria-labelledby="most-read" className="border-t border-gray-200">
+      <div className={`${container} py-14 lg:py-20`}>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+          <h2
+            id="most-read"
+            className="font-display text-3xl text-gray-900 sm:text-4xl"
+          >
+            Start with what others read most
+          </h2>
+          <Link
+            href="/blogs"
+            className="font-semibold text-orange-700 underline-offset-4 hover:underline"
+          >
+            All articles
+          </Link>
+        </div>
+        <div className="mt-8 grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          {articles.map((article) => (
+            <ArticleCard
+              key={article.id}
+              article={article}
+              sizes="(min-width: 1280px) 384px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-yellow-50">
-      {/* Hero Section */}
-      <section className="py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-5xl md:text-6xl font-bold text-gray-900 mb-6">
-            About
-            <span className="text-orange-600"> Sanatan Blogs</span>
-          </h1>
-          <p className="text-xl md:text-2xl text-gray-600 max-w-4xl mx-auto">
-            A platform dedicated to authentic storytelling, meaningful
-            conversations, and building a community of thoughtful writers and
-            readers.
+    <div className={`${tiro.variable} min-h-screen bg-white`}>
+      <section
+        className={`${container} grid grid-cols-1 gap-8 py-10 sm:py-14 lg:grid-cols-2 lg:gap-16 lg:py-20`}
+      >
+        <h1 className="text-balance font-display text-4xl leading-[1.15] text-gray-900 sm:text-5xl sm:leading-[1.15]">
+          A home for honest writing on Sanatan Dharma
+        </h1>
+        <div className="max-w-xl space-y-5 text-lg leading-relaxed text-gray-700">
+          <p>
+            Sanatan Blogs is where people read and write about the Vedas,
+            Upanishads, Ramayan, yoga and how all of it touches daily life.
+          </p>
+          <p>
+            We believe in authentic storytelling. Our mission is a secure,
+            welcoming space where writers share what they have studied and
+            lived, and where every voice has a chance to be heard.
           </p>
         </div>
       </section>
 
-      {/* Mission Section */}
-      <section className="py-16 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-            <div>
-              <h2 className="text-4xl font-bold text-gray-900 mb-6">
-                Our Mission
+      <section className="border-t border-gray-200">
+        <div
+          className={`${container} grid grid-cols-1 gap-12 py-14 lg:grid-cols-2 lg:gap-16 lg:py-20`}
+        >
+          {uses.map(({ heading, items }) => (
+            <div key={heading}>
+              <h2 className="font-display text-3xl text-gray-900 sm:text-4xl">
+                {heading}
               </h2>
-              <p className="text-lg text-gray-600 mb-6">
-                At Sanatan Blogs, we believe in the power of authentic
-                storytelling. Our mission is to create a secure, welcoming space
-                where writers can share their thoughts, experiences, and
-                knowledge with a global community.
-              </p>
-              <p className="text-lg text-gray-600 mb-6">
-                We are committed to maintaining high-quality content through our
-                thoughtful approval process while ensuring every voice has the
-                opportunity to be heard.
-              </p>
-              <div className="flex items-center space-x-4">
-                <div className="flex items-center justify-center w-12 h-12 bg-orange-600 text-white rounded-lg">
-                  <Target className="h-6 w-6" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-gray-900">Quality First</h3>
-                  <p className="text-gray-600">
-                    Every post is carefully reviewed to maintain our standards
-                  </p>
-                </div>
-              </div>
+              <ul className="mt-6 divide-y divide-gray-200 border-y border-gray-200">
+                {items.map((item) => (
+                  <li key={item} className="py-4 text-gray-700">
+                    {item}
+                  </li>
+                ))}
+              </ul>
             </div>
-
-            <div className="relative">
-              <div className="aspect-square bg-gradient-to-br from-orange-200 to-yellow-200 rounded-2xl flex items-center justify-center">
-                <div className="text-center">
-                  <BookOpen className="h-24 w-24 text-orange-600 mx-auto mb-4" />
-                  <h3 className="text-2xl font-bold text-gray-900">10,000+</h3>
-                  <p className="text-gray-600">Stories Shared</p>
-                </div>
-              </div>
-            </div>
-          </div>
+          ))}
         </div>
       </section>
 
-      {/* Values Section */}
-      <section className="py-16 bg-gray-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">
-              Our Core Values
-            </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              These values guide everything we do and shape our community
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="text-center p-8 bg-white rounded-xl shadow-sm">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-blue-600 text-white rounded-lg mb-6">
-                <Shield className="h-8 w-8" />
+      <section aria-labelledby="values" className="bg-orange-50">
+        <div className={`${container} py-14 lg:py-20`}>
+          <h2
+            id="values"
+            className="font-display text-3xl text-gray-900 sm:text-4xl"
+          >
+            What we ask of everyone
+          </h2>
+          <dl className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-3 lg:gap-16">
+            {values.map(({ heading, text }) => (
+              <div key={heading}>
+                <dt className="text-lg font-semibold text-gray-900">
+                  {heading}
+                </dt>
+                <dd className="mt-2 text-gray-700">{text}</dd>
               </div>
-              <h3 className="text-2xl font-semibold text-gray-900 mb-4">
-                Security & Trust
-              </h3>
-              <p className="text-gray-600">
-                We prioritize user safety with robust security measures, admin
-                approval systems, and transparent moderation policies.
-              </p>
-            </div>
-
-            <div className="text-center p-8 bg-white rounded-xl shadow-sm">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-green-600 text-white rounded-lg mb-6">
-                <Users className="h-8 w-8" />
-              </div>
-              <h3 className="text-2xl font-semibold text-gray-900 mb-4">
-                Community First
-              </h3>
-              <p className="text-gray-600">
-                Our community is at the heart of everything. We foster
-                meaningful connections and respectful dialogue among all
-                members.
-              </p>
-            </div>
-
-            <div className="text-center p-8 bg-white rounded-xl shadow-sm">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-purple-600 text-white rounded-lg mb-6">
-                <Award className="h-8 w-8" />
-              </div>
-              <h3 className="text-2xl font-semibold text-gray-900 mb-4">
-                Excellence
-              </h3>
-              <p className="text-gray-600">
-                We strive for excellence in content quality, user experience,
-                and platform reliability to serve our community better.
-              </p>
-            </div>
-          </div>
+            ))}
+          </dl>
         </div>
       </section>
 
-      {/* How It Works Section */}
-      <section className="py-16 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">
-              How Sanatan Blogs Works
-            </h2>
-            <p className="text-xl text-gray-600">
-              A simple, secure process to ensure quality content
-            </p>
-          </div>
+      <Suspense fallback={null}>
+        <MostRead />
+      </Suspense>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-orange-600 text-white rounded-full text-2xl font-bold mb-4">
-                1
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                Register
-              </h3>
-              <p className="text-gray-600">
-                Create your account with your basic information and tell us
-                about yourself
-              </p>
-            </div>
-
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-orange-600 text-white rounded-full text-2xl font-bold mb-4">
-                2
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                Admin Review
-              </h3>
-              <p className="text-gray-600">
-                Our admin team reviews your application to ensure community
-                standards
-              </p>
-            </div>
-
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-orange-600 text-white rounded-full text-2xl font-bold mb-4">
-                3
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                Start Writing
-              </h3>
-              <p className="text-gray-600">
-                Once approved, unleash your creativity and start sharing your
-                stories
-              </p>
-            </div>
-
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-orange-600 text-white rounded-full text-2xl font-bold mb-4">
-                4
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                Build Community
-              </h3>
-              <p className="text-gray-600">
-                Engage with readers, receive feedback, and grow your audience
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Features Section */}
-      <section className="py-16 bg-gray-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">
-              Platform Features
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <div className="bg-white p-6 rounded-xl shadow-sm">
-              <div className="flex items-center gap-3 mb-2">
-                <Lock className="h-5 w-5 text-orange-600" />
-                <h3 className="text-lg font-semibold text-gray-900">
-                  Secure Authentication
-                </h3>
-              </div>
-              <p className="text-gray-600">
-                JWT-based authentication with secure password hashing and
-                session management
-              </p>
-            </div>
-
-            <div className="bg-white p-6 rounded-xl shadow-sm">
-              <div className="flex items-center gap-3 mb-2">
-                <FileText className="h-5 w-5 text-orange-600" />
-                <h3 className="text-lg font-semibold text-gray-900">
-                  Rich Text Editor
-                </h3>
-              </div>
-              <p className="text-gray-600">
-                Create beautiful content with our advanced editor supporting
-                images and formatting
-              </p>
-            </div>
-
-            <div className="bg-white p-6 rounded-xl shadow-sm">
-              <div className="flex items-center gap-3 mb-2">
-                <Image className="h-5 w-5 text-orange-600" />
-                <h3 className="text-lg font-semibold text-gray-900">
-                  Image Management
-                </h3>
-              </div>
-              <p className="text-gray-600">
-                Upload and manage images with Cloudinary integration for optimal
-                performance
-              </p>
-            </div>
-
-            <div className="bg-white p-6 rounded-xl shadow-sm">
-              <div className="flex items-center gap-3 mb-2">
-                <TrendingUp className="h-5 w-5 text-orange-600" />
-                <h3 className="text-lg font-semibold text-gray-900">
-                  SEO Optimization
-                </h3>
-              </div>
-              <p className="text-gray-600">
-                Built-in SEO tools to help your content reach a wider audience
-              </p>
-            </div>
-
-            <div className="bg-white p-6 rounded-xl shadow-sm">
-              <div className="flex items-center gap-3 mb-2">
-                <UserCog className="h-5 w-5 text-orange-600" />
-                <h3 className="text-lg font-semibold text-gray-900">
-                  User Management
-                </h3>
-              </div>
-              <p className="text-gray-600">
-                Comprehensive user roles and permissions with admin approval
-                workflow
-              </p>
-            </div>
-
-            <div className="bg-white p-6 rounded-xl shadow-sm">
-              <div className="flex items-center gap-3 mb-2">
-                <Smartphone className="h-5 w-5 text-orange-600" />
-                <h3 className="text-lg font-semibold text-gray-900">
-                  Mobile Responsive
-                </h3>
-              </div>
-              <p className="text-gray-600">
-                Fully responsive design that works perfectly on all devices
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Contact Section */}
-      <section className="py-16 bg-orange-600 text-white">
-        <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-white/20 rounded-lg mb-6">
-            <Heart className="h-8 w-8" />
-          </div>
-          <h2 className="text-4xl font-bold mb-6">Join Our Community</h2>
-          <p className="text-xl text-orange-100 mb-8">
-            Ready to share your voice with the world? Join thousands of writers
-            who trust Sanatan Blogs to share their stories and connect with
-            readers.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a
-              href="/register"
-              className="inline-flex items-center px-8 py-3 bg-white text-orange-600 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
-            >
-              Get Started Today
-            </a>
-            <a
-              href="mailto:admin@sanatanblogs.com"
-              className="inline-flex items-center px-8 py-3 border-2 border-white text-white rounded-lg font-semibold hover:bg-white hover:text-orange-600 transition-colors"
-            >
-              Contact Us
-            </a>
-          </div>
-        </div>
-      </section>
+      <WriteSection />
     </div>
   );
 }

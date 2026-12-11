@@ -1,602 +1,322 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { 
-  Eye, 
-  EyeOff, 
-  Mail, 
-  Lock, 
-  User,
-  UserPlus,
-  Smartphone,
-} from 'lucide-react';
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useAuth } from "@/hooks/useAuth";
+import AuthShell, {
+  AuthLoading,
+  FormError,
+  SubmitButton,
+  authLinkClass,
+} from "@/components/auth/AuthShell";
+import Field from "@/components/auth/Field";
+import PasswordRules, {
+  isStrongPassword,
+} from "@/components/auth/PasswordRules";
 
-interface RegisterFormData {
-  name: string;
-  username: string;
-  email: string;
-  phoneNumber: string;
-  password: string;
-  confirmPassword: string;
+const emptyForm = {
+  name: "",
+  username: "",
+  email: "",
+  phoneNumber: "",
+  password: "",
+  confirmPassword: "",
+};
+
+type FormData = typeof emptyForm;
+type FieldName = keyof FormData | "terms";
+type FieldErrors = Partial<Record<FieldName, string>>;
+
+// Same rules as /api/auth/register.
+const isUsername = (value: string) => /^[a-zA-Z0-9_]{3,30}$/.test(value);
+const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+const isPhone = (value: string) =>
+  /^[\+]?[1-9][\d]{0,15}$/.test(value.replace(/\s/g, ""));
+
+/** Asks the server, once typing pauses, whether a value is already in use. */
+function useIsTaken(
+  field: "username" | "email" | "phoneNumber",
+  rawValue: string,
+  isValid: (value: string) => boolean,
+) {
+  const value = rawValue.trim();
+  const [takenValue, setTakenValue] = useState<string | null>(null);
+  const valid = isValid(value);
+
+  useEffect(() => {
+    if (!valid) return;
+    const controller = new AbortController();
+
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch(
+          `/api/auth/check-exists?${field}=${encodeURIComponent(value)}`,
+          { signal: controller.signal },
+        );
+        if (response.ok && (await response.json())[field]) {
+          setTakenValue(value);
+        }
+      } catch (error) {
+        // Not fatal: the server checks again on submit.
+        if (!controller.signal.aborted) {
+          console.error(`Error checking ${field}:`, error);
+        }
+      }
+    }, 500);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [field, value, valid]);
+
+  return value !== "" && takenValue === value;
 }
 
 export default function RegisterPage() {
-  const [formData, setFormData] = useState<RegisterFormData>({
-    name: '',
-    username: '',
-    email: '',
-    phoneNumber: '',
-    password: '',
-    confirmPassword: ''
-  });
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [form, setForm] = useState<FormData>(emptyForm);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  
-  const [fieldErrors, setFieldErrors] = useState<{ [key: string]: string }>({});
-  const [authLoading, setAuthLoading] = useState(true);
-  const [mounted, setMounted] = useState(false);
-  const [checkingEmail, setCheckingEmail] = useState(false);
-  const [checkingPhone, setCheckingPhone] = useState(false);
-  const [checkingUsername, setCheckingUsername] = useState(false);
   const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
 
-  // Debounce function
-  const useDebounce = (value: string, delay: number) => {
-    const [debouncedValue, setDebouncedValue] = useState(value);
-
-    useEffect(() => {
-      const handler = setTimeout(() => {
-        setDebouncedValue(value);
-      }, delay);
-
-      return () => {
-        clearTimeout(handler);
-      };
-    }, [value, delay]);
-
-    return debouncedValue;
-  };
-
-  // Debounced values for validation
-  const debouncedEmail = useDebounce(formData.email, 500);
-  const debouncedPhone = useDebounce(formData.phoneNumber, 500);
-  const debouncedUsername = useDebounce(formData.username, 500);
-
-  const checkExistingAuth = useCallback(async () => {
-    try {
-      const token = localStorage.getItem('accessToken');
-      if (token) {
-        const response = await fetch('/api/auth/me', {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        if (response.ok) {
-          const userData = await response.json();
-          // Check user status and redirect accordingly
-          if (userData.user.status === 'pending') {
-            router.push('/application-submitted');
-          } else {
-            router.push('/dashboard');
-          }
-          return;
-        }
-      }
-    } catch (error) {
-      console.error('Auth check failed:', error);
-    } finally {
-      setAuthLoading(false);
-    }
-  }, [router]);
+  const usernameTaken = useIsTaken("username", form.username, isUsername);
+  const emailTaken = useIsTaken("email", form.email, isEmail);
+  const phoneTaken = useIsTaken("phoneNumber", form.phoneNumber, isPhone);
 
   useEffect(() => {
-    setMounted(true);
-    checkExistingAuth();
-  }, [checkExistingAuth]);
+    if (!authLoading && user) {
+      router.push("/dashboard");
+    }
+  }, [authLoading, user, router]);
 
-  // Email validation function
-  const validateEmail = (email: string) => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
+  const clearError = (field: FieldName) =>
+    setErrors((current) => ({ ...current, [field]: undefined }));
+
+  const bind = (field: keyof FormData) => ({
+    id: field,
+    required: true,
+    value: form[field],
+    onChange: (value: string) => {
+      setForm((current) => ({ ...current, [field]: value }));
+      clearError(field);
+    },
+  });
+
+  const showErrors = (found: FieldErrors) => {
+    setErrors(found);
+    document.getElementById(Object.keys(found)[0])?.focus();
   };
 
-  // Phone number validation function
-  const validatePhoneNumber = (phone: string) => {
-    if (!phone) return true; // Phone is optional
-    const phoneRegex = /^[\+]?[1-9][\d]{0,15}$/;
-    return phoneRegex.test(phone.replace(/\s/g, ''));
+  const takenErrors: FieldErrors = {
+    ...(usernameTaken && { username: "This username is already taken." }),
+    ...(emailTaken && { email: "An account with this email already exists." }),
+    ...(phoneTaken && {
+      phoneNumber: "An account with this phone number already exists.",
+    }),
   };
 
-  // Username validation function
-  const validateUsername = (username: string) => {
-    if (!username) return false;
-    const usernameRegex = /^[a-zA-Z0-9_]+$/;
-    return username.length >= 3 && username.length <= 30 && usernameRegex.test(username);
+  // Keys are added in on-screen order, so the first one is the field to focus.
+  const validate = (): FieldErrors => {
+    const found: FieldErrors = {};
+    if (!form.name.trim()) found.name = "Enter your name.";
+    if (!isUsername(form.username.trim()))
+      found.username =
+        "Use 3 to 30 letters, numbers or underscores, without spaces.";
+    else if (takenErrors.username) found.username = takenErrors.username;
+    if (!isEmail(form.email.trim()))
+      found.email = "Enter a valid email address.";
+    else if (takenErrors.email) found.email = takenErrors.email;
+    if (!isPhone(form.phoneNumber.trim()))
+      found.phoneNumber = "Enter a valid phone number, like +91 98765 43210.";
+    else if (takenErrors.phoneNumber)
+      found.phoneNumber = takenErrors.phoneNumber;
+    if (!isStrongPassword(form.password))
+      found.password = "Choose a password that meets every rule below.";
+    if (form.password !== form.confirmPassword)
+      found.confirmPassword = "Passwords do not match.";
+    if (!acceptedTerms)
+      found.terms = "Accept the terms and privacy policy to continue.";
+    return found;
   };
 
-  // Check if email exists
-  const checkEmailExists = useCallback(async (email: string) => {
-    if (!email || !validateEmail(email)) return;
-    
-    setCheckingEmail(true);
-    try {
-      const response = await fetch(`/api/auth/check-exists?email=${encodeURIComponent(email)}`);
-      if (response.ok) {
-        const data = await response.json();
-        if (data.email) {
-          setFieldErrors(prev => ({ ...prev, email: 'Email address already exists' }));
-        } else {
-          setFieldErrors(prev => {
-            const newErrors = { ...prev };
-            delete newErrors.email;
-            return newErrors;
-          });
-        }
-      }
-    } catch (error) {
-      console.error('Error checking email:', error);
-    } finally {
-      setCheckingEmail(false);
-    }
-  }, []);
-
-  // Check if phone number exists
-  const checkPhoneExists = useCallback(async (phone: string) => {
-    if (!phone || !validatePhoneNumber(phone)) return;
-    
-    setCheckingPhone(true);
-    try {
-      const response = await fetch(`/api/auth/check-exists?phoneNumber=${encodeURIComponent(phone)}`);
-      if (response.ok) {
-        const data = await response.json();
-        if (data.phoneNumber) {
-          setFieldErrors(prev => ({ ...prev, phoneNumber: 'Phone number already exists' }));
-        } else {
-          setFieldErrors(prev => {
-            const newErrors = { ...prev };
-            delete newErrors.phoneNumber;
-            return newErrors;
-          });
-        }
-      }
-    } catch (error) {
-      console.error('Error checking phone:', error);
-    } finally {
-      setCheckingPhone(false);
-    }
-  }, []);
-
-  // Check if username exists
-  const checkUsernameExists = useCallback(async (username: string) => {
-    if (!username || !validateUsername(username)) return;
-    
-    setCheckingUsername(true);
-    try {
-      const response = await fetch(`/api/auth/check-exists?username=${encodeURIComponent(username)}`);
-      if (response.ok) {
-        const data = await response.json();
-        if (data.username) {
-          setFieldErrors(prev => ({ ...prev, username: 'Username already exists' }));
-        } else {
-          setFieldErrors(prev => {
-            const newErrors = { ...prev };
-            delete newErrors.username;
-            return newErrors;
-          });
-        }
-      }
-    } catch (error) {
-      console.error('Error checking username:', error);
-    } finally {
-      setCheckingUsername(false);
-    }
-  }, []);
-
-  // Check email existence when debounced email changes
-  useEffect(() => {
-    if (debouncedEmail && validateEmail(debouncedEmail)) {
-      checkEmailExists(debouncedEmail);
-    }
-  }, [debouncedEmail, checkEmailExists]);
-
-  // Check phone existence when debounced phone changes
-  useEffect(() => {
-    if (debouncedPhone && validatePhoneNumber(debouncedPhone)) {
-      checkPhoneExists(debouncedPhone);
-    }
-  }, [debouncedPhone, checkPhoneExists]);
-
-  // Check username existence when debounced username changes
-  useEffect(() => {
-    if (debouncedUsername && validateUsername(debouncedUsername)) {
-      checkUsernameExists(debouncedUsername);
-    }
-  }, [debouncedUsername, checkUsernameExists]);
-
-  const handleEmailRegister = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError("");
+
+    const found = validate();
+    if (Object.keys(found).length > 0) {
+      showErrors(found);
+      return;
+    }
+
+    setErrors({});
     setLoading(true);
-    setError('');
-    setFieldErrors({});
-
-    // Validation
-    if (!formData.name.trim()) {
-      setFieldErrors({ name: 'Name is required' });
-      setLoading(false);
-      return;
-    }
-
-    if (!formData.username.trim()) {
-      setFieldErrors({ username: 'Username is required' });
-      setLoading(false);
-      return;
-    }
-
-    if (!validateUsername(formData.username)) {
-      setFieldErrors({ username: 'Username must be 3-30 characters and contain only letters, numbers, and underscores' });
-      setLoading(false);
-      return;
-    }
-
-    if (!formData.email.trim()) {
-      setFieldErrors({ email: 'Email is required' });
-      setLoading(false);
-      return;
-    }
-
-    if (!validateEmail(formData.email)) {
-      setFieldErrors({ email: 'Please enter a valid email address' });
-      setLoading(false);
-      return;
-    }
-
-    if (!formData.phoneNumber.trim()) {
-      setFieldErrors({ phoneNumber: 'Phone number is required' });
-      setLoading(false);
-      return;
-    }
-
-    if (!validatePhoneNumber(formData.phoneNumber)) {
-      setFieldErrors({ phoneNumber: 'Please enter a valid phone number' });
-      setLoading(false);
-      return;
-    }
-
-    if (formData.password !== formData.confirmPassword) {
-      setFieldErrors({ confirmPassword: 'Passwords do not match' });
-      setLoading(false);
-      return;
-    }
-
-    if (formData.password.length < 6) {
-      setFieldErrors({ password: 'Password must be at least 6 characters long' });
-      setLoading(false);
-      return;
-    }
-
-    // Additional password strength validation
-    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/;
-    if (!passwordRegex.test(formData.password)) {
-      setFieldErrors({ password: 'Password must contain at least one uppercase letter, one lowercase letter, and one number' });
-      setLoading(false);
-      return;
-    }
 
     try {
-      const response = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: formData.name.trim(),
-          username: formData.username.trim(),
-          email: formData.email.trim(),
-          phoneNumber: formData.phoneNumber.trim(),
-          password: formData.password
+          name: form.name.trim(),
+          username: form.username.trim(),
+          email: form.email.trim(),
+          phoneNumber: form.phoneNumber.trim(),
+          password: form.password,
         }),
       });
-
       const data = await response.json();
 
-            if (response.ok) {
-        // Check if verification is required
-        if (data.requiresVerification) {
-          // Redirect to verification page with email
-          router.push(`/verify-email?email=${encodeURIComponent(formData.email.trim())}`);
-        } else {
-          // Handle direct registration (fallback)
-          if (data.accessToken) {
-            localStorage.setItem('accessToken', data.accessToken);
-          }
-          if (data.refreshToken) {
-            document.cookie = `refreshToken=${data.refreshToken}; path=/; httpOnly; secure; sameSite=strict`;
-          }
-          router.push('/application-submitted');
-        }
-      } else {
-        // Field-specific error handling
-        if (data.error) {
-          if (data.error.toLowerCase().includes('username')) {
-            setFieldErrors({ username: data.error });
-          } else if (data.error.toLowerCase().includes('email')) {
-            setFieldErrors({ email: data.error });
-          } else if (data.error.toLowerCase().includes('phone')) {
-            setFieldErrors({ phoneNumber: data.error });
-          } else if (data.error.toLowerCase().includes('password')) {
-            setFieldErrors({ password: data.error });
-          } else if (data.error.toLowerCase().includes('name')) {
-            setFieldErrors({ name: data.error });
-          } else {
-            setError(data.error);
-          }
-        } else {
-          setError('Registration failed');
-        }
+      if (response.ok) {
+        router.push(
+          `/verify-email?email=${encodeURIComponent(form.email.trim())}`,
+        );
+        return;
       }
+
+      // Put the server's message next to the field it is about. "username"
+      // has to be tested before "name".
+      const message: string = data.error || "Registration failed.";
+      const lower = message.toLowerCase();
+      const field = (
+        [
+          ["username", "username"],
+          ["email", "email"],
+          ["phone", "phoneNumber"],
+          ["password", "password"],
+          ["name", "name"],
+        ] as const
+      ).find(([word]) => lower.includes(word))?.[1];
+
+      if (field) showErrors({ [field]: message });
+      else setFormError(message);
     } catch (error) {
-      console.error('Registration error:', error);
-      setError('Network error. Please try again.');
+      console.error("Registration error:", error);
+      setFormError(
+        "Could not create your account. Check your connection and try again.",
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  if (!mounted || authLoading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-pink-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
-      </div>
-    );
+  if (authLoading) return <AuthLoading />;
+
+  const shown: FieldErrors = { ...takenErrors };
+  for (const [field, message] of Object.entries(errors)) {
+    if (message) shown[field as FieldName] = message;
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-pink-50 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        {/* Header */}
-        <div className="text-center">
-          <div className="mx-auto h-16 w-16 bg-gradient-to-r from-orange-500 to-pink-500 rounded-2xl flex items-center justify-center mb-6">
-            <span className="text-2xl text-white font-bold">SB</span>
+    <AuthShell
+      wide
+      title="Create an account"
+      subtitle={
+        <>
+          Already have one?{" "}
+          <Link href="/login" className={authLinkClass}>
+            Log in
+          </Link>
+        </>
+      }
+      verse={{
+        text: "संगच्छध्वं संवदध्वं",
+        meaning: "Walk together, speak together.",
+        source: "Rigveda 10.191.2",
+      }}
+    >
+      {formError && <FormError>{formError}</FormError>}
+      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+        <div className="grid grid-cols-1 items-start gap-5 sm:grid-cols-2">
+          <Field
+            {...bind("name")}
+            label="Full name"
+            autoComplete="name"
+            error={shown.name}
+          />
+          <Field
+            {...bind("username")}
+            label="Username"
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+            hint="Letters, numbers and underscores"
+            error={shown.username}
+          />
+          <Field
+            {...bind("email")}
+            label="Email"
+            type="email"
+            autoComplete="email"
+            hint="We will send a 6-digit code here"
+            error={shown.email}
+          />
+          <Field
+            {...bind("phoneNumber")}
+            label="Phone number"
+            type="tel"
+            autoComplete="tel"
+            hint="With country code, like +91"
+            error={shown.phoneNumber}
+          />
+          <Field
+            {...bind("password")}
+            label="Password"
+            type="password"
+            autoComplete="new-password"
+            error={shown.password}
+          />
+          <Field
+            {...bind("confirmPassword")}
+            label="Confirm password"
+            type="password"
+            autoComplete="new-password"
+            error={shown.confirmPassword}
+          />
+        </div>
+
+        <PasswordRules password={form.password} />
+
+        <div>
+          <div className="flex items-start gap-3">
+            <input
+              id="terms"
+              name="terms"
+              type="checkbox"
+              checked={acceptedTerms}
+              onChange={(e) => {
+                setAcceptedTerms(e.target.checked);
+                clearError("terms");
+              }}
+              aria-invalid={!!shown.terms}
+              aria-describedby={shown.terms ? "terms-note" : undefined}
+              className="mt-0.5 h-5 w-5 shrink-0 accent-orange-700"
+            />
+            <label htmlFor="terms" className="text-sm leading-6 text-gray-700">
+              I agree to the{" "}
+              <Link href="/terms" target="_blank" className={authLinkClass}>
+                Terms of Service
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" target="_blank" className={authLinkClass}>
+                Privacy Policy
+              </Link>
+            </label>
           </div>
-          <h2 className="text-3xl font-bold text-gray-900">Join Our Community!</h2>
-          <p className="mt-2 text-gray-600">
-            Create your account to start your spiritual journey with us
-          </p>
-        </div>
-
-        {/* Main Registration Form */}
-        <div className="bg-white rounded-2xl shadow-xl p-8 border border-gray-200">
-          {error && (
-            <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl">
-              <p className="text-red-800 text-sm font-medium">{error}</p>
-            </div>
+          {shown.terms && (
+            <p id="terms-note" role="alert" className="mt-1.5 text-sm text-red-700">
+              {shown.terms}
+            </p>
           )}
-
-          <form onSubmit={handleEmailRegister} className="space-y-6">
-            <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
-                Full Name *
-              </label>
-              <div className="relative">
-                <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                <input
-                  id="name"
-                  name="name"
-                  type="text"
-                  required
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                  className={`w-full pl-10 pr-4 py-3 border ${fieldErrors.name ? 'border-red-400' : 'border-gray-300'} rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-colors text-gray-900`}
-                  placeholder="Enter your full name"
-                />
-              </div>
-              {fieldErrors.name && <p className="mt-1 text-xs text-red-600">{fieldErrors.name}</p>}
-            </div>
-
-            <div>
-              <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-2">
-                Username *
-              </label>
-              <div className="relative">
-                <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                <input
-                  id="username"
-                  name="username"
-                  type="text"
-                  required
-                  value={formData.username}
-                  onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                  className={`w-full pl-10 pr-4 py-3 border ${fieldErrors.username ? 'border-red-400' : 'border-gray-300'} rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-colors text-gray-900`}
-                  placeholder="Choose a unique username"
-                />
-                {checkingUsername && (
-                  <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-orange-500"></div>
-                  </div>
-                )}
-              </div>
-              <p className="mt-1 text-xs text-gray-500">
-                3-30 characters, letters, numbers, and underscores only
-              </p>
-              {fieldErrors.username && <p className="mt-1 text-xs text-red-600">{fieldErrors.username}</p>}
-            </div>
-
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
-                Email Address *
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  required
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  className={`w-full pl-10 pr-4 py-3 border ${fieldErrors.email ? 'border-red-400' : 'border-gray-300'} rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-colors text-gray-900`}
-                  placeholder="Enter your email"
-                />
-                {checkingEmail && (
-                  <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-orange-500"></div>
-                  </div>
-                )}
-              </div>
-              {fieldErrors.email && <p className="mt-1 text-xs text-red-600">{fieldErrors.email}</p>}
-            </div>
-
-            <div>
-              <label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700 mb-2">
-                Phone Number *
-              </label>
-              <div className="relative">
-                <Smartphone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                <input
-                  id="phoneNumber"
-                  name="phoneNumber"
-                  type="tel"
-                  required
-                  value={formData.phoneNumber}
-                  onChange={(e) => setFormData({ ...formData, phoneNumber: e.target.value })}
-                  className={`w-full pl-10 pr-4 py-3 border ${fieldErrors.phoneNumber ? 'border-red-400' : 'border-gray-300'} rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-colors text-gray-900`}
-                  placeholder="+91 98765 43210"
-                />
-                {checkingPhone && (
-                  <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-orange-500"></div>
-                  </div>
-                )}
-              </div>
-              <p className="mt-1 text-xs text-gray-500">
-                Include country code (e.g., +91 for India)
-              </p>
-              {fieldErrors.phoneNumber && <p className="mt-1 text-xs text-red-600">{fieldErrors.phoneNumber}</p>}
-            </div>
-
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-                Password *
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                  className={`w-full pl-10 pr-12 py-3 border ${fieldErrors.password ? 'border-red-400' : 'border-gray-300'} rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-colors text-gray-900`}
-                  placeholder="Create a password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                >
-                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                </button>
-              </div>
-              {/* Password strength indicator */}
-              {formData.password && (
-                <div className="mt-2">
-                  <div className="flex space-x-1">
-                    <div className={`h-1 flex-1 rounded ${formData.password.length >= 6 ? 'bg-green-500' : 'bg-gray-300'}`}></div>
-                    <div className={`h-1 flex-1 rounded ${/^(?=.*[a-z])/.test(formData.password) ? 'bg-green-500' : 'bg-gray-300'}`}></div>
-                    <div className={`h-1 flex-1 rounded ${/^(?=.*[A-Z])/.test(formData.password) ? 'bg-green-500' : 'bg-gray-300'}`}></div>
-                    <div className={`h-1 flex-1 rounded ${/\d/.test(formData.password) ? 'bg-green-500' : 'bg-gray-300'}`}></div>
-                  </div>
-                  <p className="text-xs text-gray-500 mt-1">
-                    Must contain: 6+ chars, lowercase, uppercase, number
-                  </p>
-                </div>
-              )}
-              {fieldErrors.password && <p className="mt-1 text-xs text-red-600">{fieldErrors.password}</p>}
-            </div>
-
-            <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
-                Confirm Password *
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-gray-400" />
-                <input
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  required
-                  value={formData.confirmPassword}
-                  onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                  className={`w-full pl-10 pr-12 py-3 border ${fieldErrors.confirmPassword ? 'border-red-400' : 'border-gray-300'} rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-colors text-gray-900`}
-                  placeholder="Confirm your password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
-                >
-                  {showConfirmPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                </button>
-              </div>
-              {fieldErrors.confirmPassword && <p className="mt-1 text-xs text-red-600">{fieldErrors.confirmPassword}</p>}
-            </div>
-
-            <div className="flex items-center">
-              <input
-                id="terms"
-                name="terms"
-                type="checkbox"
-                required
-                className="h-4 w-4 text-orange-600 focus:ring-orange-500 border-gray-300 rounded"
-              />
-              <label htmlFor="terms" className="ml-2 block text-sm text-gray-700">
-                I agree to the{' '}
-                <Link href="/terms" className="text-orange-600 hover:text-orange-500 font-medium">
-                  Terms of Service
-                </Link>
-                {' '}and{' '}
-                <Link href="/privacy" className="text-orange-600 hover:text-orange-500 font-medium">
-                  Privacy Policy
-                </Link>
-              </label>
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex items-center justify-center space-x-2 py-3 px-4 border border-transparent rounded-xl shadow-sm text-white bg-gradient-to-r from-orange-600 to-pink-600 hover:from-orange-700 hover:to-pink-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 font-medium"
-            >
-              {loading ? (
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-              ) : (
-                <>
-                  <UserPlus className="h-5 w-5" />
-                  <span>Create Account</span>
-                </>
-              )}
-            </button>
-          </form>
         </div>
 
-        {/* Sign In Link */}
-        <div className="text-center">
-          <p className="text-gray-600">
-            Already have an account?{' '}
-            <Link
-              href="/login"
-              className="font-medium text-orange-600 hover:text-orange-500 transition-colors"
-            >
-              Sign in here
-            </Link>
-          </p>
-        </div>
-      </div>
-    </div>
+        <SubmitButton loading={loading} loadingLabel="Creating account...">
+          Create account
+        </SubmitButton>
+      </form>
+    </AuthShell>
   );
-} 
+}

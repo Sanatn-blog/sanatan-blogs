@@ -9,20 +9,18 @@ import {
   ArrowUp,
   BookOpen,
   Users,
-  Globe,
-  Send,
-  Bell,
-  Sparkles,
   PenTool,
   Star,
   ArrowRight,
   BookMarked,
   TrendingUp,
 } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useSubscription } from "@/hooks/useSubscription";
 
 export default function Footer() {
+  const pathname = usePathname();
   const [email, setEmail] = useState("");
   const { subscribe, isSubmitting, message } = useSubscription();
 
@@ -46,108 +44,63 @@ export default function Footer() {
   return (
     <footer className="bg-gray-900 text-white">
       {/* Newsletter Section */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-orange-500 via-orange-600 to-pink-600 py-10 sm:py-12 md:py-16">
-        {/* Background Pattern */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-0 left-0 w-32 h-32 bg-white rounded-full -translate-x-16 -translate-y-16"></div>
-          <div className="absolute top-1/4 right-0 w-24 h-24 bg-white rounded-full translate-x-12"></div>
-          <div className="absolute bottom-0 left-1/3 w-20 h-20 bg-white rounded-full translate-y-10"></div>
-        </div>
-
-        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          {/* Icon and Title */}
-          <div className="flex justify-center mb-4 sm:mb-6">
-            <div className="relative">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 md:w-16 md:h-16 bg-white/20 backdrop-blur-sm rounded-xl sm:rounded-2xl flex items-center justify-center border border-white/30">
-                <Bell className="h-6 w-6 sm:h-7 sm:w-7 md:h-8 md:w-8 text-white" />
-              </div>
-              <div className="absolute -top-1 -right-1 sm:-top-2 sm:-right-2 w-5 h-5 sm:w-6 sm:h-6 bg-yellow-400 rounded-full flex items-center justify-center">
-                <Sparkles className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-gray-900" />
-              </div>
-            </div>
+      <div className="border-b border-gray-800">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid gap-6 lg:grid-cols-2 lg:items-center lg:gap-16">
+          <div>
+            <h2 className="text-2xl font-bold">Get new articles by email</h2>
+            <p className="mt-2 text-gray-300">
+              Articles and updates from Sanatan Blogs. Unsubscribe anytime.
+            </p>
           </div>
 
-          <h3 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-4 sm:mb-6 leading-tight px-2">
-            Stay Connected with{" "}
-            <span className="bg-gradient-to-r from-yellow-300 to-yellow-100 bg-clip-text text-transparent">
-              Sanatan Blogs
-            </span>
-          </h3>
-
-          <p className="text-base sm:text-lg md:text-xl text-orange-50 mb-6 sm:mb-8 md:mb-10 max-w-3xl mx-auto leading-relaxed px-2">
-            Subscribe to our newsletter and get the latest spiritual articles,
-            insights, and updates delivered to your inbox.
-            <span className="block text-orange-100 text-sm sm:text-base mt-2">
-              Join 10,000+ spiritual seekers on their journey of wisdom.
-            </span>
-          </p>
-
-          {/* Enhanced Form */}
-          <form onSubmit={handleNewsletterSubmit} className="max-w-lg mx-auto">
-            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 p-1.5 sm:p-2 bg-white/10 backdrop-blur-sm rounded-xl sm:rounded-2xl border border-white/20">
-              <div className="flex-1 relative">
-                <Mail className="absolute left-3 sm:left-4 top-1/2 transform -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-orange-200" />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email address"
-                  required
-                  disabled={isSubmitting}
-                  className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-3 sm:py-4 bg-white/90 backdrop-blur-sm rounded-lg sm:rounded-xl text-sm sm:text-base text-gray-900 placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:bg-white transition-all duration-300 disabled:opacity-50"
-                />
-              </div>
+          <div>
+            <form
+              onSubmit={handleNewsletterSubmit}
+              className="flex flex-col sm:flex-row gap-3"
+            >
+              <label htmlFor="footer-email" className="sr-only">
+                Email address
+              </label>
+              <input
+                id="footer-email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email address"
+                autoComplete="email"
+                required
+                disabled={isSubmitting}
+                className="min-h-12 sm:flex-1 rounded-lg border border-gray-600 bg-gray-800 px-4 text-base text-white placeholder:text-gray-400 focus:outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-400/40 disabled:opacity-50"
+              />
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="bg-gradient-to-r from-yellow-400 to-yellow-500 text-gray-900 px-6 sm:px-8 py-3 sm:py-4 rounded-lg sm:rounded-xl text-sm sm:text-base font-bold hover:from-yellow-300 hover:to-yellow-400 transition-all duration-300 flex items-center justify-center space-x-2 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="min-h-12 rounded-lg bg-orange-700 px-6 font-semibold text-white transition-colors hover:bg-orange-800 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isSubmitting ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 sm:h-5 sm:w-5 border-b-2 border-gray-900"></div>
-                    <span className="hidden sm:inline">Subscribing...</span>
-                    <span className="sm:hidden">Wait...</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="h-4 w-4 sm:h-5 sm:w-5" />
-                    <span>Subscribe</span>
-                  </>
-                )}
+                {isSubmitting ? "Subscribing..." : "Subscribe"}
               </button>
-            </div>
+            </form>
 
-            {/* Message Display */}
             {message && (
-              <div
-                className={`mt-3 sm:mt-4 p-2.5 sm:p-3 rounded-lg text-center text-sm sm:text-base ${
+              <p
+                role="status"
+                className={`mt-3 text-sm ${
                   message.includes("already subscribed") ||
                   message.includes("Thank you") ||
                   message.includes("Welcome back")
-                    ? "bg-green-500/20 text-green-100 border border-green-400/30"
-                    : "bg-red-500/20 text-red-100 border border-red-400/30"
+                    ? "text-green-300"
+                    : "text-red-300"
                 }`}
               >
                 {message}
-              </div>
+              </p>
             )}
-
-            {/* Trust Indicators */}
-            <div className="mt-4 sm:mt-6 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-6 text-orange-100 text-xs sm:text-sm">
-              <div className="flex items-center space-x-2">
-                <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-                <span>No spam, ever</span>
-              </div>
-              <div className="flex items-center space-x-2">
-                <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-                <span>Unsubscribe anytime</span>
-              </div>
-            </div>
-          </form>
+          </div>
         </div>
       </div>
 
-      {/* Ready to Share Your Story Section */}
+      {/* Ready to Share Your Story Section. Home and About have their own. */}
+      {pathname !== "/" && pathname !== "/about" && (
       <div className="relative overflow-hidden bg-gradient-to-br from-gray-800 via-gray-900 to-black py-10 sm:py-12 md:py-16">
         {/* Background Pattern */}
         <div className="absolute inset-0 opacity-5">
@@ -179,7 +132,7 @@ export default function Footer() {
 
               <p className="text-base sm:text-lg md:text-xl text-gray-300 mb-6 sm:mb-8 leading-relaxed px-2 lg:px-0">
                 Join our community of spiritual writers and share your wisdom
-                with thousands of seekers. Your voice matters in spreading the
+                with fellow seekers. Your voice matters in spreading the
                 timeless knowledge of Sanatan Dharma.
               </p>
 
@@ -230,7 +183,7 @@ export default function Footer() {
                       Engaged Community
                     </h4>
                     <p className="text-sm sm:text-base text-gray-300">
-                      Connect with 10,000+ spiritual seekers and build
+                      Connect with spiritual seekers and build
                       meaningful relationships.
                     </p>
                   </div>
@@ -257,6 +210,7 @@ export default function Footer() {
           </div>
         </div>
       </div>
+      )}
 
       {/* Main Footer Content */}
       <div className="py-8 sm:py-10 md:py-12">
@@ -265,10 +219,8 @@ export default function Footer() {
             {/* Brand Section */}
             <div className="lg:col-span-1">
               <div className="flex items-center space-x-2 sm:space-x-3 mb-4 sm:mb-6">
-                <div className="w-9 h-9 sm:w-10 sm:h-10 bg-gradient-to-r from-orange-500 to-pink-500 rounded-lg sm:rounded-xl flex items-center justify-center">
-                  <span className="text-base sm:text-lg font-bold text-white">
-                    SB
-                  </span>
+                <div className="w-9 h-9 sm:w-10 sm:h-10 bg-orange-600 rounded-lg flex items-center justify-center">
+                  <BookOpen className="h-5 w-5 text-white" />
                 </div>
                 <h3 className="text-xl sm:text-2xl font-bold">सनातन Blogs</h3>
               </div>
@@ -282,24 +234,28 @@ export default function Footer() {
               <div className="flex space-x-3 sm:space-x-4">
                 <a
                   href="#"
+                  aria-label="Facebook"
                   className="w-9 h-9 sm:w-10 sm:h-10 bg-gray-800 rounded-lg flex items-center justify-center hover:bg-blue-600 transition-colors"
                 >
                   <Facebook className="h-4 w-4 sm:h-5 sm:w-5" />
                 </a>
                 <a
                   href="#"
+                  aria-label="Twitter"
                   className="w-9 h-9 sm:w-10 sm:h-10 bg-gray-800 rounded-lg flex items-center justify-center hover:bg-blue-400 transition-colors"
                 >
                   <Twitter className="h-4 w-4 sm:h-5 sm:w-5" />
                 </a>
                 <a
                   href="#"
+                  aria-label="Instagram"
                   className="w-9 h-9 sm:w-10 sm:h-10 bg-gray-800 rounded-lg flex items-center justify-center hover:bg-pink-600 transition-colors"
                 >
                   <Instagram className="h-4 w-4 sm:h-5 sm:w-5" />
                 </a>
                 <a
                   href="#"
+                  aria-label="Youtube"
                   className="w-9 h-9 sm:w-10 sm:h-10 bg-gray-800 rounded-lg flex items-center justify-center hover:bg-red-600 transition-colors"
                 >
                   <Youtube className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -320,15 +276,6 @@ export default function Footer() {
                   >
                     <BookOpen className="h-4 w-4" />
                     <span>All Blogs</span>
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/categories"
-                    className="text-gray-400 hover:text-white transition-colors flex items-center space-x-2"
-                  >
-                    <Globe className="h-4 w-4" />
-                    <span>Categories</span>
                   </Link>
                 </li>
                 <li>
@@ -375,7 +322,7 @@ export default function Footer() {
                 </li>
                 <li>
                   <Link
-                    href="/blogs?category=Yoga"
+                    href="/blogs?search=yoga"
                     className="text-gray-400 hover:text-white transition-colors"
                   >
                     Yoga & Meditation
@@ -425,14 +372,6 @@ export default function Footer() {
                 </li>
                 <li>
                   <Link
-                    href="/help"
-                    className="text-gray-400 hover:text-white transition-colors"
-                  >
-                    Help Center
-                  </Link>
-                </li>
-                <li>
-                  <Link
                     href="/privacy"
                     className="text-gray-400 hover:text-white transition-colors"
                   >
@@ -447,39 +386,7 @@ export default function Footer() {
                     Terms of Service
                   </Link>
                 </li>
-                <li>
-                  <Link
-                    href="/guidelines"
-                    className="text-gray-400 hover:text-white transition-colors"
-                  >
-                    Community Guidelines
-                  </Link>
-                </li>
               </ul>
-            </div>
-          </div>
-
-          {/* Stats Section */}
-          <div className="mt-12 pt-8 border-t border-gray-800">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
-              <div className="bg-gray-800 rounded-2xl p-6">
-                <div className="text-3xl font-bold text-orange-400 mb-2">
-                  10,000+
-                </div>
-                <div className="text-gray-400">Active Readers</div>
-              </div>
-              <div className="bg-gray-800 rounded-2xl p-6">
-                <div className="text-3xl font-bold text-orange-400 mb-2">
-                  500+
-                </div>
-                <div className="text-gray-400">Articles Published</div>
-              </div>
-              <div className="bg-gray-800 rounded-2xl p-6">
-                <div className="text-3xl font-bold text-orange-400 mb-2">
-                  100+
-                </div>
-                <div className="text-gray-400">Expert Authors</div>
-              </div>
             </div>
           </div>
         </div>
