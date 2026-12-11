@@ -20,6 +20,8 @@ interface Admin {
 interface AdminSession {
   user: Admin | null;
   loading: boolean;
+  /** While loading: there is a session to check, so the panel likely opens. */
+  resuming: boolean;
   /** The session could not be checked, so it is unknown if one is open. */
   failed: boolean;
   /** Resolves to an error message, or to nothing when it worked. */
@@ -36,12 +38,14 @@ const AdminContext = createContext<AdminSession | undefined>(undefined);
 export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<Admin | null>(null);
   const [loading, setLoading] = useState(true);
+  const [resuming, setResuming] = useState(false);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const check = async () => {
       const token = localStorage.getItem(ADMIN_TOKEN);
       if (!token) return;
+      setResuming(true);
       const response = await fetch("/api/admin/me", {
         headers: { Authorization: `Bearer ${token}` },
         cache: "no-store",
@@ -85,7 +89,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AdminContext.Provider value={{ user, loading, failed, login, logout }}>
+    <AdminContext.Provider
+      value={{ user, loading, resuming, failed, login, logout }}
+    >
       {children}
     </AdminContext.Provider>
   );

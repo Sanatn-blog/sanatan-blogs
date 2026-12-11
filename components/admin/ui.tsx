@@ -3,9 +3,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { controlClass } from "@/components/auth/Field";
+import { Loading } from "./skeletons";
 import {
   LoadFailed,
-  Skeleton,
   quietButton,
   secondaryButton,
 } from "@/components/dashboard/ui";
@@ -105,6 +105,7 @@ export function CountTabs({
   onChange,
 }: {
   label: string;
+  /** Without its total until that is loaded. */
   tabs: readonly (readonly [value: string, name: string, total?: number])[];
   value: string;
   onChange: (value: string) => void;
@@ -128,7 +129,9 @@ export function CountTabs({
           }`}
         >
           {name}
-          {total !== undefined && (
+          {total === undefined ? (
+            <span className="h-5 w-7 rounded-full bg-gray-200/70" />
+          ) : (
             <span className="rounded-full bg-gray-200/70 px-2 py-0.5 text-xs font-medium tabular-nums text-gray-800">
               {total.toLocaleString("en-IN")}
             </span>
@@ -201,6 +204,7 @@ export function Results({
   total,
   name,
   empty,
+  skeleton,
   onClear,
   children,
 }: {
@@ -209,12 +213,14 @@ export function Results({
   /** What the list holds, for "12 articles". */
   name: string;
   empty: string;
+  /** Shown until the list is there for the first time. */
+  skeleton: React.ReactNode;
   /** Given while filters are on. */
   onClear?: () => void;
   children: React.ReactNode;
 }) {
   if (list.error) return <LoadFailed message={list.error} retry={list.reload} />;
-  if (!list.latest) return <Skeleton rows={6} />;
+  if (!list.latest) return <Loading>{skeleton}</Loading>;
   if (total === 0) {
     return (
       <div className={`mt-6 px-6 py-14 text-center text-gray-600 ${card}`}>

@@ -11,13 +11,13 @@ import {
   Panel,
   StatusBadge,
 } from "@/components/admin/ui";
+import { Loading, ArticleSkeleton } from "@/components/admin/skeletons";
 import ArticleBody, {
   hasHindi,
   parseArticle,
 } from "@/components/articles/ArticleBody";
 import {
   LoadFailed,
-  Skeleton,
   primaryButton,
   secondaryButton,
   textLink,
@@ -71,7 +71,11 @@ export default function AdminArticlePage() {
         All articles
       </Link>
       {error && <LoadFailed message={error} retry={reload} />}
-      {!latest && !error && <Skeleton rows={5} />}
+      {!latest && !error && (
+        <Loading>
+          <ArticleSkeleton />
+        </Loading>
+      )}
       {latest && <ArticleDetails article={latest.article} onChanged={reload} />}
     </>
   );
