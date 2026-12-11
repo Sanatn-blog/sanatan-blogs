@@ -5,6 +5,7 @@ import Blog from "@/models/Blog";
 import User from "@/models/User";
 import Comment from "@/models/Comment";
 import { generateSlug } from "@/lib/slug";
+import { readingTime } from "@/lib/articles";
 
 // Force dynamic rendering and disable caching for fresh blog data
 export const dynamic = "force-dynamic";
@@ -164,13 +165,9 @@ async function getBlogHandler(
     });
     const { _id, category } = blog;
 
-    // Only increment view count and get related blogs for published blogs
+    // Views are counted by POST /api/blogs/[id]/view, not here: the editor also
+    // reads this endpoint.
     if (blog.status === "published" && blog.isPublished) {
-      // Increment view count
-      await Blog.findByIdAndUpdate(_id, {
-        $inc: { views: 1 },
-      });
-
       // Get related blogs (same category, excluding current blog)
       const relatedBlogs = await Blog.find({
         category,
@@ -207,7 +204,6 @@ async function getBlogHandler(
         {
           blog: {
             ...blog,
-            views: (blog.views || 0) + 1, // Return updated view count
             commentsCount: commentsCount, // Include comments count
             likesCount: blog.likes?.length || 0, // Include likes count
           },
@@ -326,6 +322,11 @@ async function updateBlogHandler(
         }
       }
     });
+
+    // findByIdAndUpdate skips the pre-save hook that works this out.
+    if (typeof updateData.content === "string") {
+      updateData.readingTime = readingTime(updateData.content);
+    }
 
     // Update slug if title changed
     if (body.title && body.title !== existingBlog.title) {
