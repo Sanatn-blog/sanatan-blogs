@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import ArticleActions from "@/components/articles/ArticleActions";
 import ArticleBody, {
   parseArticle,
@@ -15,6 +15,7 @@ import AuthorCard from "@/components/authors/AuthorCard";
 import {
   getArticle,
   getMoreArticles,
+  safeDecode,
   type ArticleDetail,
 } from "@/lib/articles";
 import { tiro } from "@/lib/fonts";
@@ -36,7 +37,7 @@ const categoryUrl = (category: string) =>
   `/blogs?category=${encodeURIComponent(category)}`;
 
 function StructuredData({ article }: { article: ArticleDetail }) {
-  const url = `${SITE_URL}/blogs/${article.id}`;
+  const url = `${SITE_URL}${article.path}`;
   const data = [
     {
       "@context": "https://schema.org",
@@ -71,7 +72,7 @@ function StructuredData({ article }: { article: ArticleDetail }) {
       itemListElement: [
         ["Articles", "/blogs"],
         [article.category, categoryUrl(article.category)],
-        [article.title, `/blogs/${article.id}`],
+        [article.title, article.path],
       ].map(([name, path], index) => ({
         "@type": "ListItem",
         position: index + 1,
@@ -132,6 +133,11 @@ export default async function ArticlePage({
   const { id } = await params;
   const article = await getArticle(id);
   if (!article) notFound();
+  // Old links by id, and slugs in other spellings, move to the one address,
+  // so that search engines count them as a single page.
+  if (`/blogs/${safeDecode(id)}` !== article.path) {
+    permanentRedirect(encodeURI(article.path));
+  }
 
   const blocks = parseArticle(article.content, article.title);
   const contents = tableOfContents(blocks);
@@ -142,7 +148,7 @@ export default async function ArticlePage({
       <StructuredData article={article} />
       <ViewCounter articleId={article.id} />
 
-      <article className="px-4 pb-14 pt-8 sm:px-6 sm:pt-12 lg:px-8">
+      <article lang={lang} className="px-4 pb-14 pt-8 sm:px-6 sm:pt-12 lg:px-8">
         <header className={column}>
           <nav aria-label="Breadcrumb" className="text-sm">
             <ol className="flex flex-wrap items-center gap-x-2 text-gray-600">

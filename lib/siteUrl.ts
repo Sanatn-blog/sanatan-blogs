@@ -19,8 +19,14 @@ function resolveSiteUrl(): string {
 
   if (!configured) return FALLBACK_SITE_URL;
 
-  // A trailing slash here turns every canonical into a double-slashed URL.
-  return configured.replace(/\/+$/, "");
+  return (
+    configured
+      // A trailing slash here turns every canonical into a double-slashed URL.
+      .replace(/\/+$/, "")
+      // The live site only answers on https; an http canonical makes search
+      // engines follow a redirect for every page.
+      .replace(/^http:\/\/(?!localhost\b|127\.0\.0\.1\b)/, "https://")
+  );
 }
 
 export const SITE_URL = resolveSiteUrl();

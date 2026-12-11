@@ -2,6 +2,7 @@ import { cache } from "react";
 import mongoose from "mongoose";
 import connectDB from "@/lib/mongodb";
 import { PUBLISHED } from "@/lib/blogLookup";
+import { articlePath } from "@/lib/slug";
 import { cachePublic } from "@/lib/publicCache";
 import { SOCIAL_LINKS, socialUrl } from "@/lib/socialLinks";
 import Blog from "@/models/Blog";
@@ -30,7 +31,8 @@ export interface AuthorListItem {
   avatar: string | null;
   followers: number;
   articles: number;
-  latest: { id: string; title: string };
+  /** `path` is where it is read. */
+  latest: { path: string; title: string };
 }
 
 /** What toAuthor needs; select these fields and nothing private. */
@@ -71,7 +73,11 @@ export const toAuthor = (user: LeanAuthor): Author => ({
 export async function getAuthors(): Promise<AuthorListItem[] | null> {
   try {
     await connectDB();
-    return await Blog.aggregate<AuthorListItem>([
+    const authors = await Blog.aggregate<
+      Omit<AuthorListItem, "latest"> & {
+        latest: { id: string; slug?: string; title: string };
+      }
+    >([
       { $match: PUBLISHED },
       { $sort: { publishedAt: -1, createdAt: -1 } },
       {
@@ -79,6 +85,7 @@ export async function getAuthors(): Promise<AuthorListItem[] | null> {
           _id: "$author",
           articles: { $sum: 1 },
           latestId: { $first: "$_id" },
+          latestSlug: { $first: "$slug" },
           latestTitle: { $first: "$title" },
           latestAt: { $first: "$publishedAt" },
         },
@@ -103,10 +110,18 @@ export async function getAuthors(): Promise<AuthorListItem[] | null> {
           avatar: { $ifNull: ["$user.avatar", null] },
           followers: { $size: { $ifNull: ["$user.followers", []] } },
           articles: 1,
-          latest: { id: { $toString: "$latestId" }, title: "$latestTitle" },
+          latest: {
+            id: { $toString: "$latestId" },
+            slug: "$latestSlug",
+            title: "$latestTitle",
+          },
         },
       },
     ]);
+    return authors.map(({ latest: { id, slug, title }, ...author }) => ({
+      ...author,
+      latest: { path: articlePath({ id, slug }), title },
+    }));
   } catch (error) {
     console.error("Author list error:", error);
     return null;

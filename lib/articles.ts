@@ -8,12 +8,15 @@ import {
 } from "@/lib/authors";
 import { PUBLISHED, publishedBlogFilter } from "@/lib/blogLookup";
 import { readingTime } from "@/lib/articleRules";
+import { articlePath } from "@/lib/slug";
 import { dateFormat } from "@/lib/dates";
 import { cachePublic } from "@/lib/publicCache";
 import Blog from "@/models/Blog";
 
 export interface Article {
   id: string;
+  /** Where it is read. Link here rather than to the id. */
+  path: string;
   title: string;
   excerpt: string | null;
   image: string | null;
@@ -67,6 +70,7 @@ export interface ArticlePage {
 
 interface LeanBlog {
   _id: unknown;
+  slug?: string;
   title: string;
   excerpt?: string;
   featuredImage?: string | null;
@@ -82,7 +86,7 @@ interface LeanBlog {
 
 const PAGE_SIZE = 12;
 const CARD_FIELDS =
-  "title excerpt featuredImage author category publishedAt createdAt readingTime views likes comments";
+  "slug title excerpt featuredImage author category publishedAt createdAt readingTime views likes comments";
 
 const lettersOnly = (text: string) =>
   text.toLowerCase().replace(/[^\p{L}\p{N}\p{M}]/gu, "");
@@ -95,6 +99,7 @@ function usefulExcerpt(title: string, excerpt?: string): string | null {
 
 const toArticle = (blog: LeanBlog): Article => ({
   id: String(blog._id),
+  path: articlePath({ id: String(blog._id), slug: blog.slug }),
   title: blog.title,
   excerpt: usefulExcerpt(blog.title, blog.excerpt),
   image: blog.featuredImage || null,
@@ -197,7 +202,7 @@ export async function getArticlePage(
 }
 
 /** Route params arrive percent-encoded, which Hindi slugs need undone. */
-function safeDecode(value: string) {
+export function safeDecode(value: string) {
   try {
     return decodeURIComponent(value);
   } catch {
@@ -209,7 +214,6 @@ interface LeanDetail extends Omit<LeanBlog, "author"> {
   content: string;
   tags?: string[];
   updatedAt: Date;
-  slug?: string;
   seo?: ArticleDetail["seo"];
   author?: LeanAuthor | null;
 }
@@ -225,7 +229,7 @@ export const getArticle = cache(async (
 
   const blog = await Blog.findOne(publishedBlogFilter(safeDecode(idOrSlug)))
     .populate("author", AUTHOR_FIELDS)
-    .select(`${CARD_FIELDS} content tags updatedAt slug seo`)
+    .select(`${CARD_FIELDS} content tags updatedAt seo`)
     .lean<LeanDetail | null>();
   if (!blog) return null;
 

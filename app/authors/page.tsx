@@ -68,7 +68,7 @@ export default async function AuthorsPage() {
                 <div className="pl-20 md:pl-0">
                   <p className="text-sm text-gray-600">Latest article</p>
                   <Link
-                    href={`/blogs/${author.latest.id}`}
+                    href={author.latest.path}
                     lang={isHindi(author.latest.title) ? "hi" : undefined}
                     className="mt-1 line-clamp-2 text-pretty font-display text-lg leading-snug text-gray-900 underline-offset-4 hover:text-orange-700 hover:underline"
                   >

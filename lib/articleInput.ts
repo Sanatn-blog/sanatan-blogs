@@ -27,17 +27,18 @@ export function readArticleInput(body: Record<string, unknown>) {
   };
 }
 
-/** Empty fields fall back to the title and the summary. */
+/**
+ * An empty description falls back to the summary. An empty title stays empty:
+ * the page then uses the whole article title, which a copy cut to fit would
+ * break off mid-word.
+ */
 export function readSeoInput(
   seo: unknown,
   article: { title?: string | null; excerpt?: string | null },
 ) {
   const given = (seo || {}) as Record<string, unknown>;
   return {
-    metaTitle: (text(given.title).trim() || article.title || "").slice(
-      0,
-      LIMITS.seoTitle,
-    ),
+    metaTitle: text(given.title).trim().slice(0, LIMITS.seoTitle),
     metaDescription: (
       text(given.description).trim() ||
       article.excerpt ||
