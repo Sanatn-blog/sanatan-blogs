@@ -36,6 +36,8 @@ export function useLoad<T>(url: string) {
   return {
     /** Undefined until loaded, and again while a new URL loads. */
     data: fresh ? result.data : undefined,
+    /** Like `data`, but kept while the next answer loads. */
+    latest: result?.data,
     error: fresh ? result.error : undefined,
     loading: !fresh,
     reload,

@@ -96,10 +96,7 @@ export default function Navbar({
   ];
   const adminLinks = [
     ["Admin", "/sanatan-super-admin"],
-    ["Manage users", "/sanatan-super-admin/users"],
-    ...(user?.role === "super_admin"
-      ? [["Site settings", "/sanatan-super-admin/settings"]]
-      : []),
+    ["Manage members", "/sanatan-super-admin/users"],
   ];
 
   return (

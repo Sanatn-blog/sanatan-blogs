@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
 import Blog from "@/models/Blog";
+import Comment from "@/models/Comment";
 import { requireAuth, AuthenticatedRequest } from "@/middleware/auth";
 import { refreshPublicPages } from "@/lib/publicCache";
 
@@ -28,15 +29,27 @@ async function getUserHandler(
     const resolvedParams = await params;
     const userId = resolvedParams.id;
 
-    const user = await User.findById(userId).select(
-      "-password -emailVerificationToken -resetPasswordToken -resetPasswordExpires -otp -otpExpiry",
-    );
+    const recent = { sort: { createdAt: -1 as const }, limit: 5 };
+    const [user, blogsCount, commentsCount, recentBlogs, recentComments] =
+      await Promise.all([
+        User.findById(userId)
+          .select(
+            "name username email phoneNumber avatar role status bio createdAt lastLogin emailVerified authProvider",
+          )
+          .lean(),
+        Blog.countDocuments({ author: userId }),
+        Comment.countDocuments({ author: userId }),
+        Blog.find({ author: userId }, "title slug status createdAt", recent),
+        Comment.find({ author: userId }, "content createdAt", recent),
+      ]);
 
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ user });
+    return NextResponse.json({
+      user: { ...user, blogsCount, commentsCount, recentBlogs, recentComments },
+    });
   } catch (error) {
     console.error("Get user error:", error);
     return NextResponse.json({ error: "Failed to get user" }, { status: 500 });

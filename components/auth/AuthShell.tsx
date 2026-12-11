@@ -74,18 +74,6 @@ export default function AuthShell({
 export const authLinkClass =
   "font-semibold text-orange-700 underline-offset-4 hover:underline";
 
-export function AuthLoading() {
-  return (
-    <div
-      role="status"
-      aria-label="Loading"
-      className="flex min-h-screen items-center justify-center bg-white"
-    >
-      <div className="h-10 w-10 animate-spin rounded-full border-2 border-gray-200 border-t-orange-600" />
-    </div>
-  );
-}
-
 export function FormError({ children }: { children: React.ReactNode }) {
   return (
     <p

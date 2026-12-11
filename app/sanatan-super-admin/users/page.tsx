@@ -1,908 +1,375 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
-import Image from 'next/image';
-import { 
-  Users, 
-  Search, 
-  Trash2,
-  CheckCircle,
-  XCircle,
-  Crown,
-  Shield,
-  User as UserIcon,
-  Plus,
-  Download,
-  Eye,
-  RefreshCw,
-  X,
-  Mail,
-  Phone,
-  UserCheck
-} from 'lucide-react';
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { controlClass } from "@/components/auth/Field";
+import AddMember from "@/components/admin/AddMember";
+import {
+  ConfirmButton,
+  ErrorText,
+  Results,
+  SearchBox,
+  StatusBadge,
+  card,
+  checkbox,
+  count,
+  roleNames,
+  statusName,
+  td,
+  th,
+} from "@/components/admin/ui";
+import Avatar from "@/components/articles/Avatar";
+import Pager from "@/components/dashboard/Pager";
+import {
+  Filters,
+  PageTitle,
+  primaryButton,
+  quietButton,
+  secondaryButton,
+} from "@/components/dashboard/ui";
+import { useAction } from "@/hooks/useAction";
+import { useAuth } from "@/hooks/useAuth";
+import { useListParams } from "@/hooks/useListParams";
+import { useLoad } from "@/hooks/useLoad";
+import { callApi } from "@/lib/callApi";
+import { dateFormat } from "@/lib/dates";
+import { downloadCsv } from "@/lib/downloadCsv";
 
-interface User {
+interface Member {
   _id: string;
   name: string;
   email?: string;
   phoneNumber?: string;
-  role: 'user' | 'admin' | 'super_admin';
-  status: 'pending' | 'approved' | 'rejected' | 'suspended';
+  avatar?: string;
+  role: string;
+  status: string;
   createdAt: string;
   lastLogin?: string;
-  blogsCount: number;
-  avatar?: string;
-  emailVerified: boolean;
-  isVerified: boolean;
-  isActive: boolean;
 }
 
-interface UserStats {
-  total: number;
-  active: number;
-  inactive: number;
-  banned: number;
-  admins: number;
+interface Members {
+  users: Member[];
+  pagination: { totalPages: number; totalUsers: number };
+  counts: Record<string, number>;
 }
 
-interface NewUser {
-  name: string;
-  email: string;
-  phoneNumber: string;
-  role: 'user' | 'admin' | 'super_admin';
-  status: 'pending' | 'approved' | 'rejected' | 'suspended';
-}
+const statuses = ["pending", "approved", "suspended", "rejected"];
 
-export default function UserManagement() {
-  const router = useRouter();
-  const [users, setUsers] = useState<User[]>([]);
-  const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [roleFilter, setRoleFilter] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [userStats, setUserStats] = useState<UserStats>({
-    total: 0,
-    active: 0,
-    inactive: 0,
-    banned: 0,
-    admins: 0
-  });
-  const [refreshing, setRefreshing] = useState(false);
-  const [lastRefresh, setLastRefresh] = useState<Date>(new Date());
-  const [showAddUserModal, setShowAddUserModal] = useState(false);
-  
-  // Debug logging for modal state
-  useEffect(() => {
-    console.log('Modal state changed:', showAddUserModal);
-  }, [showAddUserModal]);
-  const [addingUser, setAddingUser] = useState(false);
-  const [newUser, setNewUser] = useState<NewUser>({
-    name: '',
-    email: '',
-    phoneNumber: '',
-    role: 'user',
-    status: 'approved'
-  });
+const day = (date?: string) =>
+  date ? dateFormat.format(new Date(date)) : "Never";
 
-  const fetchUsers = useCallback(async (showRefreshing = false) => {
-    if (showRefreshing) {
-      setRefreshing(true);
-    }
-    
-    try {
-      const token = localStorage.getItem('accessToken');
-      const response = await fetch('/api/admin/users', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      
-      if (response.ok) {
-        const data = await response.json();
-        setUsers(data.users || []);
-        calculateStats(data.users || []);
-        setLastRefresh(new Date());
-      } else {
-        // Mock data for development with current timestamps
-        const now = new Date();
-        const mockUsers: User[] = [
-          {
-            _id: '1',
-            name: 'Priya Sharma',
-            email: 'priya@example.com',
-            role: 'user',
-            status: 'approved',
-            createdAt: '2024-01-15T10:30:00Z',
-            lastLogin: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString(), // 2 hours ago
-            blogsCount: 5,
-            emailVerified: true,
-            isVerified: true,
-            isActive: true
-          },
-          {
-            _id: '2',
-            name: 'Raj Patel',
-            email: 'raj@example.com',
-            role: 'admin',
-            status: 'approved',
-            createdAt: '2024-01-10T08:15:00Z',
-            lastLogin: new Date(now.getTime() - 30 * 60 * 1000).toISOString(), // 30 minutes ago
-            blogsCount: 12,
-            emailVerified: true,
-            isVerified: true,
-            isActive: true
-          },
-          {
-            _id: '3',
-            name: 'Anita Singh',
-            email: 'anita@example.com',
-            role: 'user',
-            status: 'pending',
-            createdAt: '2024-01-12T12:00:00Z',
-            lastLogin: '2024-01-18T09:30:00Z',
-            blogsCount: 2,
-            emailVerified: false,
-            isVerified: false,
-            isActive: false
-          },
-          {
-            _id: '4',
-            name: 'Vikram Joshi',
-            email: 'vikram@example.com',
-            role: 'user',
-            status: 'suspended',
-            createdAt: '2024-01-08T16:20:00Z',
-            lastLogin: '2024-01-15T11:10:00Z',
-            blogsCount: 0,
-            emailVerified: true,
-            isVerified: false,
-            isActive: false
-          },
-          {
-            _id: '5',
-            name: 'Admin User',
-            email: 'admin@example.com',
-            role: 'super_admin',
-            status: 'approved',
-            createdAt: '2024-01-01T00:00:00Z',
-            lastLogin: new Date(now.getTime() - 5 * 60 * 1000).toISOString(), // 5 minutes ago
-            blogsCount: 25,
-            emailVerified: true,
-            isVerified: true,
-            isActive: true
-          }
-        ];
-        setUsers(mockUsers);
-        calculateStats(mockUsers);
-        setLastRefresh(new Date());
-      }
-    } catch (error) {
-      console.error('Failed to fetch users:', error);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  }, []);
+export default function AdminMembersPage() {
+  const { user: me } = useAuth();
+  const { get, page, query, change } = useListParams();
+  const list = useLoad<Members>(`/api/admin/users?limit=20&${query}`);
+  const { run, busy, error } = useAction();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [adding, setAdding] = useState(false);
 
-  const filterUsers = useCallback(() => {
-    let filtered = users;
+  useEffect(() => setSelected([]), [query]);
 
-    if (searchTerm) {
-      filtered = filtered.filter(user => 
-        user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (user.email && user.email.toLowerCase().includes(searchTerm.toLowerCase()))
-      );
-    }
+  const data = list.latest;
+  const members = data?.users ?? [];
+  const total = data?.pagination.totalUsers ?? 0;
+  const status = get("status");
+  const role = get("role");
+  const search = get("search");
 
-    if (roleFilter !== 'all') {
-      filtered = filtered.filter(user => user.role === roleFilter);
-    }
+  // Changing several accounts at once is for super admins, and never includes
+  // their own, so that they cannot lock themselves out.
+  const canSelect = me?.role === "super_admin";
+  const selectable = members.filter((member) => member._id !== me?._id);
+  const allSelected =
+    selectable.length > 0 && selected.length === selectable.length;
 
-    if (statusFilter !== 'all') {
-      filtered = filtered.filter(user => user.status === statusFilter);
-    }
-
-    setFilteredUsers(filtered);
-  }, [users, searchTerm, roleFilter, statusFilter]);
-
-  useEffect(() => {
-    fetchCurrentUser();
-    fetchUsers();
-  }, [fetchUsers]);
-
-  useEffect(() => {
-    filterUsers();
-  }, [filterUsers]);
-
-  // Auto-refresh every 30 seconds
-  useEffect(() => {
-    const interval = setInterval(() => {
-      fetchUsers(true);
-    }, 30000); // 30 seconds
-
-    return () => clearInterval(interval);
-  }, [fetchUsers]);
-
-  const fetchCurrentUser = async () => {
-    try {
-      const token = localStorage.getItem('accessToken');
-      const response = await fetch('/api/auth/me', {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setCurrentUser(data.user);
-      }
-    } catch (error) {
-      console.error('Failed to fetch current user:', error);
-    }
-  };
-
-  const calculateStats = (userList: User[]) => {
-    const stats = userList.reduce((acc, user) => {
-      acc.total++;
-      if (user.status === 'approved') acc.active++;
-      if (user.status === 'pending') acc.inactive++;
-      if (user.status === 'suspended') acc.banned++;
-      if (user.role === 'admin' || user.role === 'super_admin') acc.admins++;
-      return acc;
-    }, {
-      total: 0,
-      active: 0,
-      inactive: 0,
-      banned: 0,
-      admins: 0
-    });
-    setUserStats(stats);
-  };
-
-  const updateUserStatus = async (userId: string, newStatus: 'pending' | 'approved' | 'rejected' | 'suspended') => {
-    try {
-      const token = localStorage.getItem('accessToken');
-      const response = await fetch(`/api/admin/users/${userId}`, {
-        method: 'PATCH',
-        headers: { 
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}` 
-        },
-        body: JSON.stringify({ status: newStatus })
-      });
-      
-      if (response.ok) {
-        setUsers(users.map(user => 
-          user._id === userId ? { ...user, status: newStatus } : user
-        ));
-      } else {
-        const errorData = await response.json();
-        alert(`Failed to update user status: ${errorData.error || 'Unknown error'}`);
-      }
-    } catch (error) {
-      console.error('Failed to update user status:', error);
-      alert('Failed to update user status. Please try again.');
-    }
-  };
-
-  const updateUserRole = async (userId: string, newRole: 'user' | 'admin' | 'super_admin') => {
-    try {
-      const token = localStorage.getItem('accessToken');
-      const response = await fetch(`/api/admin/users/${userId}`, {
-        method: 'PATCH',
-        headers: { 
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}` 
-        },
-        body: JSON.stringify({ role: newRole })
-      });
-      
-      if (response.ok) {
-        setUsers(users.map(user => 
-          user._id === userId ? { ...user, role: newRole } : user
-        ));
-      } else {
-        const errorData = await response.json();
-        alert(`Failed to update user role: ${errorData.error || 'Unknown error'}`);
-      }
-    } catch (error) {
-      console.error('Failed to update user role:', error);
-      alert('Failed to update user role. Please try again.');
-    }
-  };
-
-  const deleteUser = async (userId: string) => {
-    if (window.confirm('Are you sure you want to delete this user? This action cannot be undone.')) {
-      try {
-        const token = localStorage.getItem('accessToken');
-        const response = await fetch(`/api/admin/users/${userId}`, {
-          method: 'DELETE',
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        
-        if (response.ok) {
-          // Remove user from local state
-          setUsers(users.filter(user => user._id !== userId));
-          // Recalculate stats
-          calculateStats(users.filter(user => user._id !== userId));
-        } else {
-          const errorData = await response.json();
-          alert(`Failed to delete user: ${errorData.error || 'Unknown error'}`);
-        }
-      } catch (error) {
-        console.error('Failed to delete user:', error);
-        alert('Failed to delete user. Please try again.');
-      }
-    }
-  };
-
-  const getRoleIcon = (role: string) => {
-    switch (role) {
-      case 'super_admin': return <Crown className="h-4 w-4 text-purple-600" />;
-      case 'admin': return <Shield className="h-4 w-4 text-blue-600" />;
-      default: return <UserIcon className="h-4 w-4 text-gray-600" />;
-    }
-  };
-
-  const getStatusBadge = (status: string) => {
-    const badges = {
-      pending: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400',
-      approved: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400',
-      rejected: 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400',
-      suspended: 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-400'
-    };
-    return badges[status as keyof typeof badges] || badges.pending;
-  };
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-IN', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    });
-  };
-
-  const formatRelativeTime = (dateString: string) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-    
-    if (diffInSeconds < 60) {
-      return 'Just now';
-    } else if (diffInSeconds < 3600) {
-      const minutes = Math.floor(diffInSeconds / 60);
-      return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
-    } else if (diffInSeconds < 86400) {
-      const hours = Math.floor(diffInSeconds / 3600);
-      return `${hours} hour${hours > 1 ? 's' : ''} ago`;
-    } else if (diffInSeconds < 2592000) {
-      const days = Math.floor(diffInSeconds / 86400);
-      return `${days} day${days > 1 ? 's' : ''} ago`;
-    } else {
-      return formatDate(dateString);
-    }
-  };
-
-  const statsCards = [
-    {
-      title: 'Total Users',
-      value: userStats.total,
-      icon: Users,
-      color: 'text-blue-600',
-      bgColor: 'bg-blue-50 dark:bg-blue-900/20'
-    },
-    {
-      title: 'Active Users',
-      value: userStats.active,
-      icon: CheckCircle,
-      color: 'text-green-600',
-      bgColor: 'bg-green-50 dark:bg-green-900/20'
-    },
-    {
-      title: 'Inactive Users',
-      value: userStats.inactive,
-      icon: XCircle,
-      color: 'text-yellow-600',
-      bgColor: 'bg-yellow-50 dark:bg-yellow-900/20'
-    },
-    {
-      title: 'Admin Users',
-      value: userStats.admins,
-      icon: Shield,
-      color: 'text-purple-600',
-      bgColor: 'bg-purple-50 dark:bg-purple-900/20'
-    }
-  ];
-
-  const exportUsers = () => {
-    try {
-      // Prepare data for export
-      const exportData = filteredUsers.map(user => ({
-        Name: user.name,
-        Email: user.email || '',
-        Phone: user.phoneNumber || '',
-        Role: user.role.replace('_', ' '),
-        Status: user.status,
-        'Joined Date': formatDate(user.createdAt),
-        'Last Login': user.lastLogin ? formatDate(user.lastLogin) : 'Never',
-        'Blogs Count': user.blogsCount,
-        'Email Verified': user.emailVerified ? 'Yes' : 'No',
-        'Is Active': user.isActive ? 'Yes' : 'No'
-      }));
-
-      // Convert to CSV
-      const headers = Object.keys(exportData[0]);
-      const csvContent = [
-        headers.join(','),
-        ...exportData.map(row => 
-          headers.map(header => {
-            const value = row[header as keyof typeof row];
-            // Escape commas and quotes in CSV
-            if (typeof value === 'string' && (value.includes(',') || value.includes('"'))) {
-              return `"${value.replace(/"/g, '""')}"`;
-            }
-            return value;
-          }).join(',')
-        )
-      ].join('\n');
-
-      // Create and download file
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const link = document.createElement('a');
-      const url = URL.createObjectURL(blob);
-      link.setAttribute('href', url);
-      link.setAttribute('download', `users_export_${new Date().toISOString().split('T')[0]}.csv`);
-      link.style.visibility = 'hidden';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch (error) {
-      console.error('Export failed:', error);
-      alert('Failed to export users. Please try again.');
-    }
-  };
-
-  const handleAddUser = async () => {
-    console.log('handleAddUser called with:', newUser);
-    if (!newUser.name || !newUser.email || !newUser.phoneNumber) {
-      alert('Please fill in all required fields.');
-      return;
-    }
-
-    setAddingUser(true);
-    try {
-      const token = localStorage.getItem('accessToken');
-      console.log('Making API call to create user with token:', token ? 'Present' : 'Missing');
-      const response = await fetch('/api/admin/users', {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}` 
-        },
-        body: JSON.stringify(newUser)
-      });
-
-      if (response.ok) {
-        alert('User created successfully!');
-        setShowAddUserModal(false);
-        setNewUser({
-          name: '',
-          email: '',
-          phoneNumber: '',
-          role: 'user',
-          status: 'approved'
-        });
-        // Refresh the users list
-        fetchUsers(true);
-      } else {
-        const errorData = await response.json();
-        alert(`Failed to create user: ${errorData.error || 'Unknown error'}`);
-      }
-    } catch (error) {
-      console.error('Failed to create user:', error);
-      alert('Failed to create user. Please try again.');
-    } finally {
-      setAddingUser(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="bg-white dark:bg-gray-800 rounded-2xl p-6 animate-pulse">
-              <div className="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4 mb-4"></div>
-              <div className="h-8 bg-gray-200 dark:bg-gray-700 rounded w-1/2"></div>
-            </div>
-          ))}
-        </div>
-      </div>
+  const setStatus = async (member: Member, status: string) => {
+    const ok = await run(
+      () => callApi(`/api/admin/users/${member._id}`, "PATCH", { status }),
+      `${member.name}: ${statusName(status).toLowerCase()}`,
     );
-  }
+    if (ok) list.reload();
+  };
+
+  const setSelectedStatus = async (action: string, done: string) => {
+    const ok = await run(
+      () =>
+        callApi("/api/admin/super-admin", "POST", {
+          action: "bulk_user_action",
+          data: { action, userIds: selected },
+        }),
+      `${count(selected.length, "member")} ${done}`,
+    );
+    if (!ok) return;
+    setSelected([]);
+    list.reload();
+  };
+
+  const download = () =>
+    run(async () => {
+      const params = new URLSearchParams(query);
+      params.set("page", "1");
+      params.set("limit", String(total));
+      const all = await callApi<Members>(`/api/admin/users?${params}`);
+      downloadCsv(
+        "members",
+        ["Name", "Email", "Phone", "Role", "Status", "Joined", "Last login"],
+        all.users.map((member) => [
+          member.name,
+          member.email ?? "",
+          member.phoneNumber ?? "",
+          roleNames[member.role],
+          statusName(member.status),
+          day(member.createdAt),
+          day(member.lastLogin),
+        ]),
+      );
+    }, `Downloaded ${count(total, "member")}`);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">User Management</h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-1">
-            Manage user accounts, roles, and permissions
-          </p>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-            Last updated: {lastRefresh.toLocaleTimeString()}
-          </p>
-        </div>
-        <div className="flex items-center space-x-3 mt-4 sm:mt-0">
-          <button 
-            onClick={() => fetchUsers(true)}
-            disabled={refreshing}
-            className="flex items-center space-x-2 px-4 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-xl transition-colors disabled:opacity-50"
-            title="Refresh data"
+    <>
+      <PageTitle title="Members">
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            disabled={busy || total === 0}
+            onClick={download}
+            className={`min-h-12 bg-white ${secondaryButton}`}
           >
-            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
-            <span>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
+            Download CSV
           </button>
-          <button 
-            onClick={exportUsers}
-            className="flex items-center space-x-2 px-4 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 rounded-xl transition-colors"
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className={primaryButton}
           >
-            <Download className="h-4 w-4" />
-            <span>Export</span>
-          </button>
-          <button 
-            onClick={() => {
-              console.log('Add User button clicked');
-              setShowAddUserModal(true);
-            }}
-            className="flex items-center space-x-2 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl transition-colors"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Add User</span>
+            Add a member
           </button>
         </div>
-      </div>
+      </PageTitle>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {statsCards.map((card, index) => {
-          const IconComponent = card.icon;
-          return (
-            <div key={index} className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-gray-600 dark:text-gray-400">{card.title}</p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-white mt-1">{card.value}</p>
-                </div>
-                <div className={`p-3 rounded-xl ${card.bgColor}`}>
-                  <IconComponent className={`h-6 w-6 ${card.color}`} />
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Filters and Search */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0 lg:space-x-4">
-          
-          {/* Search */}
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <input
-              type="text"
-              placeholder="Search users..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-            />
-          </div>
-
-          {/* Filters */}
-          <div className="flex items-center space-x-4">
+      <div className="mt-8 space-y-4">
+        <Filters
+          label="Status"
+          options={[
+            ["", "All"],
+            ...statuses.map(
+              (value) =>
+                [
+                  value,
+                  data
+                    ? `${statusName(value)} (${data.counts[value]})`
+                    : statusName(value),
+                ] as const,
+            ),
+          ]}
+          value={status}
+          onChange={(status) => change({ status })}
+        />
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <SearchBox
+            label="Search by name or email"
+            value={search}
+            onChange={(search) => change({ search })}
+          />
+          <div className="sm:w-48">
             <select
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-              className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+              aria-label="Role"
+              value={role}
+              onChange={(event) => change({ role: event.target.value })}
+              className={`${controlClass(false)} text-base`}
             >
-              <option value="all">All Roles</option>
-              <option value="user">Users</option>
-              <option value="admin">Admins</option>
-              <option value="super_admin">Super Admins</option>
-            </select>
-
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
-            >
-              <option value="all">All Status</option>
-              <option value="pending">Pending</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
-              <option value="suspended">Suspended</option>
+              <option value="">All roles</option>
+              {Object.entries(roleNames).map(([value, name]) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              ))}
             </select>
           </div>
         </div>
       </div>
 
-      {/* Users Table */}
-      <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-        <div className="overflow-x-auto">
+      {selected.length > 0 && (
+        <div
+          className={`sticky top-20 z-10 mt-6 flex flex-wrap items-center gap-3 px-5 py-3 shadow-md lg:top-4 ${card}`}
+        >
+          <p role="status" className="mr-2 font-semibold">
+            {selected.length} selected
+          </p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setSelectedStatus("approve", "approved")}
+            className={secondaryButton}
+          >
+            Approve
+          </button>
+          <ConfirmButton
+            label="Suspend"
+            question={`Suspend ${count(selected.length, "member")}? They will not be able to use their accounts.`}
+            disabled={busy}
+            onConfirm={() => setSelectedStatus("suspend", "suspended")}
+          />
+          <button
+            type="button"
+            onClick={() => setSelected([])}
+            className={`ml-auto ${quietButton}`}
+          >
+            Clear selection
+          </button>
+        </div>
+      )}
+      <ErrorText>{error}</ErrorText>
+
+      <Results
+        list={list}
+        total={data && total}
+        name="member"
+        empty="No members yet."
+        onClear={
+          status || role || search
+            ? () => change({ status: "", role: "", search: "" })
+            : undefined
+        }
+      >
+        <div className={`overflow-hidden ${card}`}>
           <table className="w-full">
-            <thead className="bg-gray-50 dark:bg-gray-700">
+            <thead className="border-b border-gray-200 bg-gray-50">
               <tr>
-                <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  User
-                </th>
-                <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Role
-                </th>
-                <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Joined
-                </th>
-                <th className="px-6 py-4 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Last Login
-                </th>
-                <th className="px-6 py-4 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Actions
+                {canSelect && (
+                  <th className={`w-12 ${th}`}>
+                    <input
+                      type="checkbox"
+                      aria-label="Select all on this page"
+                      checked={allSelected}
+                      onChange={() =>
+                        setSelected(
+                          allSelected ? [] : selectable.map((m) => m._id),
+                        )
+                      }
+                      className={checkbox}
+                    />
+                  </th>
+                )}
+                <th className={th}>Member</th>
+                <th className={`hidden md:table-cell ${th}`}>Status</th>
+                <th className={`hidden xl:table-cell ${th}`}>Joined</th>
+                <th className={`hidden xl:table-cell ${th}`}>Last login</th>
+                <th className={th}>
+                  <span className="sr-only">Actions</span>
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-              {filteredUsers.map((user) => (
-                <tr 
-                  key={user._id} 
-                  className="hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer"
-                  onClick={() => router.push(`/sanatan-super-admin/users/${user._id}`)}
-                >
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <div className={`w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center text-white font-bold text-sm ${
-                        user.role === 'super_admin' 
-                          ? 'bg-gradient-to-r from-purple-600 to-orange-600' 
-                          : user.role === 'admin' 
-                          ? 'bg-gradient-to-r from-blue-600 to-orange-600'
-                          : 'bg-gradient-to-r from-gray-600 to-gray-700'
-                      }`}>
-                        {user.avatar ? (
-                          <Image
-                            src={user.avatar}
-                            alt={user.name}
-                            width={40}
-                            height={40}
-                            className="w-full h-full object-cover"
+            <tbody className="divide-y divide-gray-200">
+              {members.map((member) => {
+                const checked = selected.includes(member._id);
+                return (
+                  <tr
+                    key={member._id}
+                    className={checked ? "bg-orange-50" : undefined}
+                  >
+                    {canSelect && (
+                      <td className={td}>
+                        {member._id !== me?._id && (
+                          <input
+                            type="checkbox"
+                            aria-label={`Select ${member.name}`}
+                            checked={checked}
+                            onChange={() =>
+                              setSelected(
+                                checked
+                                  ? selected.filter((id) => id !== member._id)
+                                  : [...selected, member._id],
+                              )
+                            }
+                            className={checkbox}
                           />
-                        ) : (
-                          <span>{user.name.charAt(0).toUpperCase()}</span>
                         )}
-                      </div>
-                      <div className="ml-4">
-                        <div className="text-sm font-medium text-gray-900 dark:text-white">
-                          {user.name}
-                        </div>
-                        <div className="text-sm text-gray-500 dark:text-gray-400">
-                          {user.email}
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center space-x-2">
-                      {getRoleIcon(user.role)}
-                      <span className="text-sm font-medium text-gray-900 dark:text-white capitalize">
-                        {user.role.replace('_', ' ')}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusBadge(user.status)}`}>
-                      {user.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                    {formatDate(user.createdAt)}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                    {user.lastLogin ? (
-                      <div>
-                        <div>{formatRelativeTime(user.lastLogin)}</div>
-                        <div className="text-xs text-gray-400 dark:text-gray-500">
-                          {formatDate(user.lastLogin)}
-                        </div>
-                      </div>
-                    ) : 'Never'}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium" onClick={(e) => e.stopPropagation()}>
-                    <div className="flex items-center justify-end space-x-2">
-                      <button
-                        onClick={() => router.push(`/sanatan-super-admin/users/${user._id}`)}
-                        className="p-1 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-                        title="View Details"
-                      >
-                        <Eye className="h-4 w-4" />
-                      </button>
-                      
-                      {currentUser?.role === 'super_admin' && user._id !== currentUser._id && (
-                        <>
-                          <select
-                            value={user.role}
-                            onChange={(e) => updateUserRole(user._id, e.target.value as 'user' | 'admin' | 'super_admin')}
-                            className="text-xs px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                          >
-                            <option value="user">User</option>
-                            <option value="admin">Admin</option>
-                            {currentUser.role === 'super_admin' && (
-                              <option value="super_admin">Super Admin</option>
+                      </td>
+                    )}
+                    <td className={td}>
+                      <div className="flex items-center gap-4">
+                        <Avatar
+                          name={member.name}
+                          src={member.avatar}
+                          size={40}
+                        />
+                        <div className="min-w-0">
+                          <p className="break-words font-semibold">
+                            {member.name}
+                            {member.role !== "user" && (
+                              <span className="ml-2 whitespace-nowrap text-sm font-medium text-orange-700">
+                                {roleNames[member.role]}
+                              </span>
                             )}
-                          </select>
-                          
-                          <select
-                            value={user.status}
-                            onChange={(e) => updateUserStatus(user._id, e.target.value as 'pending' | 'approved' | 'rejected' | 'suspended')}
-                            className="text-xs px-2 py-1 border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-                          >
-                            <option value="pending">Pending</option>
-                            <option value="approved">Approved</option>
-                            <option value="rejected">Rejected</option>
-                            <option value="suspended">Suspended</option>
-                          </select>
-
+                          </p>
+                          <p className="break-all text-sm text-gray-600">
+                            {member.email ?? member.phoneNumber}
+                          </p>
+                          <div className="mt-2 md:hidden">
+                            <StatusBadge status={member.status} />
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className={`hidden md:table-cell ${td}`}>
+                      <StatusBadge status={member.status} />
+                    </td>
+                    <td
+                      className={`hidden whitespace-nowrap text-gray-600 xl:table-cell ${td}`}
+                    >
+                      {day(member.createdAt)}
+                    </td>
+                    <td
+                      className={`hidden whitespace-nowrap text-gray-600 xl:table-cell ${td}`}
+                    >
+                      {day(member.lastLogin)}
+                    </td>
+                    <td className={td}>
+                      <div className="flex flex-col items-stretch justify-end gap-2 sm:flex-row">
+                        {member.status === "pending" && (
                           <button
-                            onClick={() => deleteUser(user._id)}
-                            className="p-1 text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
-                            title="Delete User"
+                            type="button"
+                            disabled={busy}
+                            aria-label={`Approve ${member.name}`}
+                            onClick={() => setStatus(member, "approved")}
+                            className={secondaryButton}
                           >
-                            <Trash2 className="h-4 w-4" />
+                            Approve
                           </button>
-                        </>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        )}
+                        <Link
+                          href={`/sanatan-super-admin/users/${member._id}`}
+                          aria-label={`Manage ${member.name}`}
+                          className={secondaryButton}
+                        >
+                          Manage
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
+        <Pager
+          page={page}
+          totalPages={data?.pagination.totalPages ?? 1}
+          onChange={(page) => change({ page })}
+        />
+      </Results>
 
-        {filteredUsers.length === 0 && (
-          <div className="text-center py-12">
-            <Users className="mx-auto h-12 w-12 text-gray-400" />
-            <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-white">No users found</h3>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              Try adjusting your search or filter criteria.
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* Add User Modal */}
-      {showAddUserModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 w-full max-w-md">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-xl font-bold text-gray-900 dark:text-white">Add New User</h2>
-              <button
-                onClick={() => setShowAddUserModal(false)}
-                className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-              >
-                <X className="h-5 w-5 text-gray-500" />
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Full Name *
-                </label>
-                <input
-                  type="text"
-                  value={newUser.name}
-                  onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  placeholder="Enter full name"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Email Address *
-                </label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
-                    type="email"
-                    value={newUser.email}
-                    onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
-                    className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    placeholder="Enter email address"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Phone Number *
-                </label>
-                <div className="relative">
-                  <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
-                    type="tel"
-                    value={newUser.phoneNumber}
-                    onChange={(e) => setNewUser({ ...newUser, phoneNumber: e.target.value })}
-                    className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
-                    placeholder="Enter phone number"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Role
-                  </label>
-                  <select
-                    value={newUser.role}
-                    onChange={(e) => setNewUser({ ...newUser, role: e.target.value as 'user' | 'admin' | 'super_admin' })}
-                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  >
-                    <option value="user">User</option>
-                    <option value="admin">Admin</option>
-                    {currentUser?.role === 'super_admin' && (
-                      <option value="super_admin">Super Admin</option>
-                    )}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Status
-                  </label>
-                  <select
-                    value={newUser.status}
-                    onChange={(e) => setNewUser({ ...newUser, status: e.target.value as 'pending' | 'approved' | 'rejected' | 'suspended' })}
-                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
-                  >
-                    <option value="approved">Approved</option>
-                    <option value="pending">Pending</option>
-                    <option value="rejected">Rejected</option>
-                    <option value="suspended">Suspended</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end space-x-3 mt-6">
-              <button
-                onClick={() => setShowAddUserModal(false)}
-                className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleAddUser}
-                disabled={addingUser || !newUser.name || !newUser.email || !newUser.phoneNumber}
-                className="flex items-center space-x-2 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {addingUser ? (
-                  <>
-                    <RefreshCw className="h-4 w-4 animate-spin" />
-                    <span>Creating...</span>
-                  </>
-                ) : (
-                  <>
-                    <UserCheck className="h-4 w-4" />
-                    <span>Create User</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
+      {adding && (
+        <AddMember
+          canAddAdmins={canSelect}
+          onClose={() => setAdding(false)}
+          onAdded={() => {
+            setAdding(false);
+            list.reload();
+          }}
+        />
       )}
-    </div>
+    </>
   );
-} 
+}

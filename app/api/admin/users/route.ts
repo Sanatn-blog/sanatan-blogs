@@ -3,6 +3,8 @@ import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
 import { requireAdmin, AuthenticatedRequest } from "@/middleware/auth";
 import { refreshPublicPages } from "@/lib/publicCache";
+import { contains } from "@/lib/search";
+import { unusedUsername } from "@/lib/unusedUsername";
 
 // Force dynamic rendering and disable caching for fresh user list
 export const dynamic = "force-dynamic";
@@ -26,8 +28,9 @@ async function getUsersHandler(request: AuthenticatedRequest) {
     if (role) query.role = role;
     if (search) {
       query.$or = [
-        { name: { $regex: search, $options: "i" } },
-        { email: { $regex: search, $options: "i" } },
+        { name: contains(search) },
+        { username: contains(search) },
+        { email: contains(search) },
       ];
     }
 
@@ -36,7 +39,9 @@ async function getUsersHandler(request: AuthenticatedRequest) {
 
     // Get users with pagination
     const users = await User.find(query)
-      .select("-password -emailVerificationToken -resetPasswordToken")
+      .select(
+        "name username email phoneNumber avatar role status createdAt lastLogin",
+      )
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
@@ -224,6 +229,13 @@ async function createUserHandler(request: AuthenticatedRequest) {
       );
     }
 
+    if (role && role !== "user" && request.user?.role !== "super_admin") {
+      return NextResponse.json(
+        { error: "Only a super admin can create admins" },
+        { status: 403 },
+      );
+    }
+
     // Email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
@@ -272,6 +284,7 @@ async function createUserHandler(request: AuthenticatedRequest) {
     // Create new user
     const newUser = new User({
       name: name.trim(),
+      username: await unusedUsername(email),
       email: email.toLowerCase().trim(),
       password: randomPassword, // User will need to reset this password
       phoneNumber: phoneNumber.trim(),
@@ -327,7 +340,7 @@ async function createUserHandler(request: AuthenticatedRequest) {
         (err: { message: string }) => err.message,
       );
       return NextResponse.json(
-        { error: "Validation failed", details: errors },
+        { error: errors.join(". "), details: errors },
         { status: 400 },
       );
     }

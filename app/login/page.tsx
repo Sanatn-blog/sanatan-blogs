@@ -6,12 +6,12 @@ import Link from "next/link";
 import toast from "react-hot-toast";
 import { useAuth } from "@/hooks/useAuth";
 import AuthShell, {
-  AuthLoading,
   FormError,
   SubmitButton,
   authLinkClass,
 } from "@/components/auth/AuthShell";
 import Field from "@/components/auth/Field";
+import PageLoader from "@/components/PageLoader";
 
 export default function LoginPage() {
   const [emailOrUsername, setEmailOrUsername] = useState("");
@@ -57,7 +57,7 @@ export default function LoginPage() {
     }
   };
 
-  if (authLoading) return <AuthLoading />;
+  if (authLoading) return <PageLoader />;
 
   return (
     <AuthShell

@@ -78,4 +78,4 @@ Host: ${baseUrl.replace(/^https?:\/\//, '')}`;
       'Cache-Control': 'public, max-age=86400', // Cache for 24 hours
     },
   });
-}
+}
