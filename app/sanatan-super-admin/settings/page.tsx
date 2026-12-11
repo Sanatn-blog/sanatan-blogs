@@ -88,7 +88,7 @@ export default function AdminSettings() {
       if (response.ok) {
         const data = await response.json();
         if (data.user.role !== 'super_admin') {
-          window.location.href = '/admin';
+          window.location.href = '/sanatan-super-admin';
           return;
         }
       } else {

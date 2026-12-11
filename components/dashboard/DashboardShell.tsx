@@ -35,7 +35,7 @@ export default function DashboardShell({
     ["Settings", "/dashboard/settings"],
     ["Public profile", `/authors/${user._id}`],
     ...(user.role === "admin" || user.role === "super_admin"
-      ? [["Admin", "/admin"]]
+      ? [["Admin", "/sanatan-super-admin"]]
       : []),
   ];
 

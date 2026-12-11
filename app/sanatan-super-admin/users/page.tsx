@@ -657,7 +657,7 @@ export default function UserManagement() {
                 <tr 
                   key={user._id} 
                   className="hover:bg-gray-50 dark:hover:bg-gray-700/50 cursor-pointer"
-                  onClick={() => router.push(`/admin/users/${user._id}`)}
+                  onClick={() => router.push(`/sanatan-super-admin/users/${user._id}`)}
                 >
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
@@ -719,7 +719,7 @@ export default function UserManagement() {
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium" onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center justify-end space-x-2">
                       <button
-                        onClick={() => router.push(`/admin/users/${user._id}`)}
+                        onClick={() => router.push(`/sanatan-super-admin/users/${user._id}`)}
                         className="p-1 text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                         title="View Details"
                       >

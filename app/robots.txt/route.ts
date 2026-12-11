@@ -11,7 +11,6 @@ User-agent: *
 Allow: /
 
 # Disallow admin and private areas
-Disallow: /admin/
 Disallow: /dashboard/
 Disallow: /api/
 Disallow: /login
