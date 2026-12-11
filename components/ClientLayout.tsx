@@ -16,60 +16,27 @@ export default function ClientLayout({ children }: ClientLayoutProps) {
         <ClientLayoutContent>{children}</ClientLayoutContent>
         <Toaster
           position="top-right"
+          // Below the navbar, so alerts never cover its buttons.
+          containerStyle={{ top: 80 }}
           toastOptions={{
             duration: 4000,
             style: {
               background: "#ffffff",
-              color: "#1f2937",
+              color: "#111827",
               border: "1px solid #e5e7eb",
               borderRadius: "12px",
-              padding: "16px 20px",
-              fontSize: "14px",
-              fontWeight: "500",
-              boxShadow:
-                "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
-              maxWidth: "380px",
-              minWidth: "320px",
+              padding: "10px 12px 10px 16px",
+              fontSize: "15px",
+              lineHeight: "1.45",
+              boxShadow: "0 8px 24px -6px rgba(17, 24, 39, 0.16)",
+              maxWidth: "min(380px, calc(100vw - 32px))",
             },
             success: {
-              style: {
-                background: "#ffffff",
-                color: "#065f46",
-                border: "1px solid #10b981",
-                borderLeft: "4px solid #10b981",
-                borderRadius: "12px",
-                padding: "16px 20px",
-                fontSize: "14px",
-                fontWeight: "600",
-                boxShadow:
-                  "0 10px 15px -3px rgba(16, 185, 129, 0.2), 0 4px 6px -2px rgba(16, 185, 129, 0.1)",
-                maxWidth: "380px",
-                minWidth: "320px",
-              },
-              iconTheme: {
-                primary: "#10b981",
-                secondary: "#ffffff",
-              },
+              iconTheme: { primary: "#15803d", secondary: "#ffffff" },
             },
             error: {
-              style: {
-                background: "#ffffff",
-                color: "#991b1b",
-                border: "1px solid #ef4444",
-                borderLeft: "4px solid #ef4444",
-                borderRadius: "12px",
-                padding: "16px 20px",
-                fontSize: "14px",
-                fontWeight: "600",
-                boxShadow:
-                  "0 10px 15px -3px rgba(239, 68, 68, 0.2), 0 4px 6px -2px rgba(239, 68, 68, 0.1)",
-                maxWidth: "380px",
-                minWidth: "320px",
-              },
-              iconTheme: {
-                primary: "#ef4444",
-                secondary: "#ffffff",
-              },
+              duration: 6000,
+              iconTheme: { primary: "#b91c1c", secondary: "#ffffff" },
             },
           }}
         />

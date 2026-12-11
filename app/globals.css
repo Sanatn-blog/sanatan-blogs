@@ -57,3 +57,41 @@ body {
 .animate-fade-in {
   animation: fadeIn 0.3s ease-out forwards;
 }
+
+
+/* Full-page loader */
+@keyframes pageLoaderIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pageLoaderBar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes pageLoaderPulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.page-loader {
+  animation: pageLoaderIn 0.25s ease-out 0.2s backwards;
+}
+
+.page-loader-bar {
+  animation: pageLoaderBar 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-loader-bar {
+    width: 100%;
+    animation: pageLoaderPulse 2s ease-in-out infinite;
+  }
+}

@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/hooks/useAuth";
 import AuthShell, {
-  AuthLoading,
   FormError,
   SubmitButton,
   authLinkClass,
 } from "@/components/auth/AuthShell";
 import Field from "@/components/auth/Field";
+import PageLoader from "@/components/PageLoader";
 import PasswordRules, {
   isStrongPassword,
 } from "@/components/auth/PasswordRules";
@@ -203,7 +203,7 @@ export default function RegisterPage() {
     }
   };
 
-  if (authLoading) return <AuthLoading />;
+  if (authLoading) return <PageLoader />;
 
   const shown: FieldErrors = { ...takenErrors };
   for (const [field, message] of Object.entries(errors)) {
