@@ -13,7 +13,16 @@ import { Section, StatusText, type Status } from "./Section";
 const empty = { current: "", next: "", confirm: "" };
 type Values = typeof empty;
 
-export default function PasswordForm({ admin = false }) {
+export default function PasswordForm() {
+  return (
+    <Section id="password-title" title="Password">
+      <PasswordFields />
+    </Section>
+  );
+}
+
+/** The form alone. `admin` changes the password from the admin session. */
+export function PasswordFields({ admin = false }) {
   const [values, setValues] = useState(empty);
   const [errors, setErrors] = useState<Partial<Values>>({});
   const [saving, setSaving] = useState(false);
@@ -55,50 +64,48 @@ export default function PasswordForm({ admin = false }) {
   };
 
   return (
-    <Section id="password-title" title="Password">
-      <form onSubmit={submit} noValidate className="space-y-5">
-        <Field
-          id="current-password"
-          label="Current password"
-          labelAside={
-            !admin && (
-              <Link href="/forgot-password" className={textLink}>
-                Forgot password?
-              </Link>
-            )
-          }
-          type="password"
-          autoComplete="current-password"
-          value={values.current}
-          onChange={change("current")}
-          error={errors.current}
-        />
-        <Field
-          id="new-password"
-          label="New password"
-          type="password"
-          autoComplete="new-password"
-          value={values.next}
-          onChange={change("next")}
-          error={errors.next}
-        />
-        <PasswordRules password={values.next} />
-        <Field
-          id="confirm-password"
-          label="Confirm new password"
-          type="password"
-          autoComplete="new-password"
-          value={values.confirm}
-          onChange={change("confirm")}
-          error={errors.confirm}
-        />
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <button type="submit" disabled={saving} className={primaryButton}>
-            {saving ? "Saving..." : "Change password"}
-          </button>
-          <StatusText status={status} />
-        </div>
-      </form>
-    </Section>
+    <form onSubmit={submit} noValidate className="space-y-5">
+      <Field
+        id="current-password"
+        label="Current password"
+        labelAside={
+          !admin && (
+            <Link href="/forgot-password" className={textLink}>
+              Forgot password?
+            </Link>
+          )
+        }
+        type="password"
+        autoComplete="current-password"
+        value={values.current}
+        onChange={change("current")}
+        error={errors.current}
+      />
+      <Field
+        id="new-password"
+        label="New password"
+        type="password"
+        autoComplete="new-password"
+        value={values.next}
+        onChange={change("next")}
+        error={errors.next}
+      />
+      <PasswordRules password={values.next} />
+      <Field
+        id="confirm-password"
+        label="Confirm new password"
+        type="password"
+        autoComplete="new-password"
+        value={values.confirm}
+        onChange={change("confirm")}
+        error={errors.confirm}
+      />
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <button type="submit" disabled={saving} className={primaryButton}>
+          {saving ? "Saving..." : "Change password"}
+        </button>
+        <StatusText status={status} />
+      </div>
+    </form>
   );
 }

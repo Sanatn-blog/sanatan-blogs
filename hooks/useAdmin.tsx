@@ -12,6 +12,7 @@ import { ADMIN_SESSION_ENDED, ADMIN_TOKEN } from "@/lib/adminSession";
 interface Admin {
   _id: string;
   name: string;
+  email?: string;
   role: string;
   avatar?: string;
 }

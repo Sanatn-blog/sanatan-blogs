@@ -2,28 +2,28 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import Avatar from "@/components/articles/Avatar";
 import Field from "@/components/auth/Field";
 import {
   ConfirmButton,
   ErrorText,
+  Panel,
   StatusBadge,
-  card,
   count,
-  roleNames,
 } from "@/components/admin/ui";
-import { Section } from "@/components/dashboard/settings/Section";
 import {
   LoadFailed,
   PageTitle,
   Skeleton,
   primaryButton,
-  secondaryButton,
 } from "@/components/dashboard/ui";
 import { useAction } from "@/hooks/useAction";
 import { useAdmin } from "@/hooks/useAdmin";
 import { useLoad } from "@/hooks/useLoad";
+import { ADMIN_PATH } from "@/lib/adminSession";
 import { callApi } from "@/lib/callApi";
+import { dateTimeFormat } from "@/lib/dates";
 
 interface Member {
   _id: string;
@@ -32,6 +32,7 @@ interface Member {
   avatar?: string;
   role: string;
   status: string;
+  lastLogin?: string;
 }
 
 export default function AdminsPage() {
@@ -56,17 +57,11 @@ function Admins() {
     "/api/admin/users?role=admin&limit=100",
   );
   const error = supers.error ?? admins.error;
-  const people = supers.latest &&
-    admins.latest && [...supers.latest.users, ...admins.latest.users];
+  const loaded = supers.latest && admins.latest;
 
   return (
     <>
       <PageTitle title="Admins" />
-      <p className="mt-2 max-w-prose text-gray-600">
-        Admins manage articles, members and messages. Super admins can also
-        change and remove other admins.
-      </p>
-
       {error && (
         <LoadFailed
           message={error}
@@ -76,44 +71,95 @@ function Admins() {
           }}
         />
       )}
-      {!people && !error && <Skeleton rows={3} />}
-      {people && (
-        <ul className={`mt-8 divide-y divide-gray-200 ${card}`}>
+      {!loaded && !error && <Skeleton rows={3} />}
+      {loaded && (
+        <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="min-w-0 space-y-6">
+            <People
+              title="Super admins"
+              text="They can do everything, also change and remove other admins."
+              people={supers.latest!.users}
+            />
+            <People
+              title="Admins"
+              text="They manage articles, members and messages. Open one to change or take away their access."
+              people={admins.latest!.users}
+              empty="No admins yet. Add one by email."
+            />
+          </div>
+          <div className="min-w-0 space-y-6">
+            <AddAdmin onAdded={admins.reload} />
+            <CleanUp />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function People({
+  title,
+  text,
+  people,
+  empty,
+}: {
+  title: string;
+  text: string;
+  people: Member[];
+  empty?: string;
+}) {
+  const { user: me } = useAdmin();
+
+  return (
+    <Panel
+      title={title}
+      aside={
+        <span className="text-sm tabular-nums text-gray-600">
+          {people.length}
+        </span>
+      }
+    >
+      <p className="px-5 pb-4 text-sm text-gray-600">{text}</p>
+      {people.length === 0 ? (
+        <p className="border-t border-gray-200 px-5 py-5">{empty}</p>
+      ) : (
+        <ul className="divide-y divide-gray-200 border-t border-gray-200">
           {people.map((person) => (
-            <li
-              key={person._id}
-              className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-4"
-            >
-              <Avatar name={person.name} src={person.avatar} size={40} />
-              <div className="min-w-0 flex-1">
-                <p className="break-words font-semibold">{person.name}</p>
-                <p className="break-all text-sm text-gray-600">
-                  {person.email}
-                </p>
-              </div>
-              {person.status !== "approved" && (
-                <StatusBadge status={person.status} />
-              )}
-              <span className="text-sm text-gray-700">
-                {roleNames[person.role]}
-              </span>
+            <li key={person._id}>
               <Link
-                href={`/sanatan-super-admin/users/${person._id}`}
-                aria-label={`Manage ${person.name}`}
-                className={secondaryButton}
+                href={`${ADMIN_PATH}/users/${person._id}`}
+                className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-orange-50/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-orange-600"
               >
-                Manage
+                <Avatar name={person.name} src={person.avatar} size={40} />
+                <span className="min-w-0 flex-1">
+                  <span className="block [overflow-wrap:anywhere]">
+                    <span className="font-semibold">{person.name}</span>
+                    {person._id === me?._id && (
+                      <span className="ml-2 text-sm text-gray-600">You</span>
+                    )}
+                  </span>
+                  <span className="block break-all text-sm text-gray-600">
+                    {person.email}
+                  </span>
+                  <span className="block text-sm text-gray-600">
+                    {person.lastLogin
+                      ? `Last login ${dateTimeFormat.format(new Date(person.lastLogin))}`
+                      : "Never logged in"}
+                  </span>
+                </span>
+                {person.status !== "approved" && (
+                  <StatusBadge status={person.status} />
+                )}
+                <ChevronRight
+                  className="h-5 w-5 shrink-0 text-gray-500"
+                  aria-hidden
+                />
               </Link>
             </li>
           ))}
         </ul>
       )}
-
-      <div className="mt-12">
-        <AddAdmin onAdded={admins.reload} />
-        <CleanUp />
-      </div>
-    </>
+    </Panel>
   );
 }
 
@@ -144,12 +190,12 @@ function AddAdmin({ onAdded }: { onAdded: () => void }) {
   };
 
   return (
-    <Section
-      id="add-admin"
-      title="Add an admin"
-      text="They need an account on the site first."
-    >
-      <form onSubmit={submit} className="space-y-5">
+    <Panel title="Add an admin">
+      <form onSubmit={submit} className="space-y-5 px-5 pb-5">
+        <p className="text-sm text-gray-600">
+          They need an account on the site first. You can take the access away
+          again at any time.
+        </p>
         <Field
           id="admin-email"
           label="Email of the member"
@@ -164,7 +210,7 @@ function AddAdmin({ onAdded }: { onAdded: () => void }) {
         </button>
         <ErrorText>{error}</ErrorText>
       </form>
-    </Section>
+    </Panel>
   );
 }
 
@@ -184,25 +230,26 @@ function CleanUp() {
     }, "Clean-up finished");
 
   return (
-    <Section
-      id="clean-up"
-      title="Clean up"
-      text="Deletes comments that are not attached to any article."
-    >
-      <ConfirmButton
-        label="Clean up"
-        question="Delete comments without an article? This cannot be undone."
-        disabled={busy}
-        onConfirm={clean}
-      />
-      {removed !== undefined && (
-        <p role="status" className="mt-4 text-gray-700">
-          {removed === 0
-            ? "There was nothing to delete."
-            : `${count(removed, "comment")} deleted.`}
+    <Panel title="Clean up">
+      <div className="px-5 pb-5">
+        <p className="mb-5 text-sm text-gray-600">
+          Deletes comments that are not attached to any article.
         </p>
-      )}
-      <ErrorText>{error}</ErrorText>
-    </Section>
+        <ConfirmButton
+          label="Clean up"
+          question="Delete comments without an article? This cannot be undone."
+          disabled={busy}
+          onConfirm={clean}
+        />
+        {removed !== undefined && (
+          <p role="status" className="mt-4 text-gray-700">
+            {removed === 0
+              ? "There was nothing to delete."
+              : `${count(removed, "comment")} deleted.`}
+          </p>
+        )}
+        <ErrorText>{error}</ErrorText>
+      </div>
+    </Panel>
   );
 }

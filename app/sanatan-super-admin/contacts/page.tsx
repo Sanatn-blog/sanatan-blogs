@@ -3,17 +3,22 @@
 import { useState } from "react";
 import {
   ConfirmButton,
+  CountTabs,
   Dialog,
   ErrorText,
   Results,
   SearchBox,
-  SelectField,
   StatusBadge,
   card,
   statusName,
 } from "@/components/admin/ui";
+import Avatar from "@/components/articles/Avatar";
 import Pager from "@/components/dashboard/Pager";
-import { Filters, PageTitle, primaryButton } from "@/components/dashboard/ui";
+import {
+  PageTitle,
+  primaryButton,
+  secondaryButton,
+} from "@/components/dashboard/ui";
 import { useAction } from "@/hooks/useAction";
 import { useListParams } from "@/hooks/useListParams";
 import { useLoad } from "@/hooks/useLoad";
@@ -33,10 +38,23 @@ interface Message {
 interface Messages {
   contacts: Message[];
   pagination: { total: number; pages: number };
+  /** By status, of every message the search matches. */
   stats: Record<string, number>;
 }
 
 const statuses = ["new", "read", "replied", "archived"];
+
+/** What an open message can be moved to, by what it is now. */
+const moves: Record<string, (readonly [status: string, name: string])[]> = {
+  new: [["replied", "Mark as replied"], ["archived", "Archive"]],
+  read: [
+    ["replied", "Mark as replied"],
+    ["archived", "Archive"],
+    ["new", "Mark as new"],
+  ],
+  replied: [["archived", "Archive"], ["read", "Not replied yet"]],
+  archived: [["read", "Take out of the archive"]],
+};
 
 const when = (date: string) => dateTimeFormat.format(new Date(date));
 
@@ -85,19 +103,18 @@ export default function AdminMessagesPage() {
       <PageTitle title="Messages" />
       <p className="mt-2 text-gray-600">Sent from the contact page.</p>
 
-      <div className="mt-8 space-y-4">
-        <Filters
+      <div className="mt-6 space-y-5">
+        <CountTabs
           label="Status"
-          options={[
-            ["", "All"],
+          tabs={[
+            [
+              "",
+              "All",
+              data && statuses.reduce((sum, s) => sum + data.stats[s], 0),
+            ],
             ...statuses.map(
               (value) =>
-                [
-                  value,
-                  data
-                    ? `${statusName(value)} (${data.stats[value]})`
-                    : statusName(value),
-                ] as const,
+                [value, statusName(value), data?.stats[value]] as const,
             ),
           ]}
           value={status}
@@ -109,6 +126,7 @@ export default function AdminMessagesPage() {
           onChange={(search) => change({ search })}
         />
       </div>
+      {!open && <ErrorText>{error}</ErrorText>}
 
       <Results
         list={list}
@@ -123,31 +141,40 @@ export default function AdminMessagesPage() {
       >
         <ul className={`divide-y divide-gray-200 overflow-hidden ${card}`}>
           {data?.contacts.map((message) => {
-            const weight = message.status === "new" ? "font-bold" : "";
+            const unread = message.status === "new";
+            const weight = unread ? "font-bold" : "font-medium";
             return (
               <li key={message._id}>
                 <button
                   type="button"
                   onClick={() => show(message)}
-                  className="flex w-full flex-col items-start gap-x-6 gap-y-2 px-5 py-4 text-left hover:bg-orange-50/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-orange-600 sm:flex-row"
+                  className="flex w-full items-start gap-4 px-5 py-4 text-left transition-colors hover:bg-orange-50/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-orange-600"
                 >
-                  <span className="w-full min-w-0 shrink-0 sm:w-48">
-                    <span className={`block truncate ${weight}`}>
-                      {message.name}
-                    </span>
-                    <span className="block text-sm text-gray-600">
-                      {when(message.createdAt)}
-                    </span>
+                  <span className="relative shrink-0">
+                    <Avatar name={message.name} size={40} />
+                    {unread && (
+                      <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-orange-600 ring-2 ring-white" />
+                    )}
                   </span>
-                  <span className="w-full min-w-0 flex-1">
-                    <span className={`block truncate ${weight}`}>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-baseline justify-between gap-x-4">
+                      <span className={`min-w-0 truncate ${weight}`}>
+                        {message.name}
+                      </span>
+                      <span className="text-sm text-gray-600">
+                        {when(message.createdAt)}
+                      </span>
+                    </span>
+                    <span className={`mt-0.5 block truncate ${weight}`}>
                       {message.subject}
                     </span>
-                    <span className="block truncate text-sm text-gray-600">
-                      {message.message}
+                    <span className="mt-0.5 flex items-center gap-4">
+                      <span className="min-w-0 flex-1 truncate text-sm text-gray-600">
+                        {message.message}
+                      </span>
+                      <StatusBadge status={message.status} />
                     </span>
                   </span>
-                  <StatusBadge status={message.status} />
                 </button>
               </li>
             );
@@ -162,35 +189,48 @@ export default function AdminMessagesPage() {
 
       {open && (
         <Dialog title="Message" onClose={() => setOpen(undefined)}>
-          <p className="break-words text-lg font-semibold">{open.subject}</p>
-          <p className="mt-1 break-words text-sm text-gray-600">
-            {open.name} ({open.email}), {when(open.createdAt)}
-          </p>
-          <p className="mt-5 whitespace-pre-wrap break-words leading-relaxed">
+          <div className="flex items-start gap-4">
+            <Avatar name={open.name} size={44} />
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold [overflow-wrap:anywhere]">
+                {open.name}
+              </p>
+              <p className="text-sm text-gray-600 [overflow-wrap:anywhere]">
+                {open.email}
+              </p>
+              <p className="text-sm text-gray-600">{when(open.createdAt)}</p>
+            </div>
+            <StatusBadge status={open.status} />
+          </div>
+          <h3 className="mt-6 text-lg font-semibold [overflow-wrap:anywhere]">
+            {open.subject}
+          </h3>
+          <p className="mt-2 whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere]">
             {open.message}
           </p>
-          <a
-            href={`mailto:${open.email}?subject=${encodeURIComponent(`Re: ${open.subject}`)}`}
-            className={`mt-6 ${primaryButton}`}
-          >
-            Reply by email
-          </a>
-          <div className="mt-6 flex flex-wrap items-end justify-between gap-4 border-t border-gray-200 pt-6">
-            <div className="w-48">
-              <SelectField
-                id="message-status"
-                label="Status"
-                value={open.status}
+          <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-gray-200 pt-6">
+            <a
+              href={`mailto:${open.email}?subject=${encodeURIComponent(`Re: ${open.subject}`)}`}
+              className={primaryButton}
+            >
+              Reply by email
+            </a>
+            {moves[open.status]?.map(([status, name]) => (
+              <button
+                key={status}
+                type="button"
                 disabled={busy}
-                options={statuses.map((s) => [s, statusName(s)] as const)}
-                onChange={(status) =>
+                onClick={() =>
                   run(
                     () => setStatus(open, status),
-                    `Marked as ${statusName(status).toLowerCase()}`,
+                    `Moved to ${statusName(status)}`,
                   )
                 }
-              />
-            </div>
+                className={secondaryButton}
+              >
+                {name}
+              </button>
+            ))}
             <ConfirmButton
               label="Delete"
               question="Delete this message? This cannot be undone."
