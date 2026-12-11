@@ -412,11 +412,16 @@ export function SelectField({
 /** Name and value pairs. */
 export function Facts({
   facts,
+  short,
 }: {
   facts: (readonly [name: string, value: React.ReactNode])[];
+  /** The values are short, so two fit side by side on phones too. */
+  short?: boolean;
 }) {
   return (
-    <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
+    <dl
+      className={`grid gap-x-8 gap-y-4 ${short ? "grid-cols-2" : "sm:grid-cols-2"}`}
+    >
       {facts.map(([name, value]) => (
         <div key={name} className="min-w-0">
           <dt className="text-sm text-gray-600">{name}</dt>
