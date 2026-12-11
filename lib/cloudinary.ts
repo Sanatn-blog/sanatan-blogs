@@ -1,4 +1,5 @@
 import { v2 as cloudinary } from 'cloudinary';
+import { compressImage } from '@/lib/compressImage';
 
 // Configure Cloudinary
 cloudinary.config({
@@ -29,20 +30,25 @@ export async function uploadToCloudinary(
   file: Buffer | string,
   options: UploadOptions = {}
 ): Promise<CloudinaryUploadResult> {
-  try {
-    const defaultOptions = {
-      folder: 'sanatan-blogs',
-      quality: 'auto',
-      fetch_format: 'auto',
-      ...options
-    };
+  return send(file, {
+    folder: 'sanatan-blogs',
+    quality: 'auto',
+    fetch_format: 'auto',
+    ...options
+  });
+}
 
+async function send(
+  file: Buffer | string,
+  options: UploadOptions & { fetch_format?: string }
+): Promise<CloudinaryUploadResult> {
+  try {
     // Convert Buffer to data URI if needed
     const fileToUpload = Buffer.isBuffer(file) 
       ? `data:image/jpeg;base64,${file.toString('base64')}`
       : file;
 
-    const result = await cloudinary.uploader.upload(fileToUpload, defaultOptions);
+    const result = await cloudinary.uploader.upload(fileToUpload, options);
     
     return {
       public_id: result.public_id,
@@ -79,15 +85,10 @@ export async function uploadAvatar(file: Buffer | string): Promise<CloudinaryUpl
   });
 }
 
-export async function uploadBlogImage(file: Buffer | string): Promise<CloudinaryUploadResult> {
-  return uploadToCloudinary(file, {
-    folder: 'sanatan-blogs/blog-images',
-    width: 1600,
-    height: 1600,
-    crop: 'limit',
-    quality: '85',
-    format: 'jpg'
-  });
+export async function uploadBlogImage(file: Buffer): Promise<CloudinaryUploadResult> {
+  // No quality or size options here: Cloudinary would encode the picture
+  // again, and it could grow past the limit.
+  return send(await compressImage(file), { folder: 'sanatan-blogs/blog-images' });
 }
 
 export async function uploadThumbnail(file: Buffer | string): Promise<CloudinaryUploadResult> {
