@@ -265,7 +265,7 @@ export default function AdminArticlesPage() {
                       <div className="flex items-center gap-4">
                         <Cover src={article.featuredImage} />
                         <div className="min-w-0">
-                          <p className="line-clamp-2 break-words font-semibold">
+                          <p className="line-clamp-2 font-semibold [overflow-wrap:anywhere]">
                             {article.title}
                           </p>
                           <p className="mt-0.5 break-words text-sm text-gray-600">

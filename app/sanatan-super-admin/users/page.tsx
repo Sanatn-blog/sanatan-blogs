@@ -82,10 +82,13 @@ export default function AdminMembersPage() {
   const allSelected =
     selectable.length > 0 && selected.length === selectable.length;
 
-  const setStatus = async (member: Member, status: string) => {
+  const approve = async (member: Member) => {
     const ok = await run(
-      () => callApi(`/api/admin/users/${member._id}`, "PATCH", { status }),
-      `${member.name}: ${statusName(status).toLowerCase()}`,
+      () =>
+        callApi(`/api/admin/users/${member._id}`, "PATCH", {
+          status: "approved",
+        }),
+      `${member.name} approved`,
     );
     if (ok) list.reload();
   };
@@ -289,13 +292,15 @@ export default function AdminMembersPage() {
                     )}
                     <td className={td}>
                       <div className="flex items-center gap-4">
-                        <Avatar
-                          name={member.name}
-                          src={member.avatar}
-                          size={40}
-                        />
+                        <div className="hidden sm:block">
+                          <Avatar
+                            name={member.name}
+                            src={member.avatar}
+                            size={40}
+                          />
+                        </div>
                         <div className="min-w-0">
-                          <p className="break-words font-semibold">
+                          <p className="font-semibold [overflow-wrap:anywhere]">
                             {member.name}
                             {member.role !== "user" && (
                               <span className="ml-2 whitespace-nowrap text-sm font-medium text-orange-700">
@@ -332,7 +337,7 @@ export default function AdminMembersPage() {
                             type="button"
                             disabled={busy}
                             aria-label={`Approve ${member.name}`}
-                            onClick={() => setStatus(member, "approved")}
+                            onClick={() => approve(member)}
                             className={secondaryButton}
                           >
                             Approve
