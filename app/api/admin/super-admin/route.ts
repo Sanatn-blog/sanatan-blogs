@@ -3,7 +3,7 @@ import connectDB from '@/lib/mongodb';
 import User from '@/models/User';
 import Blog from '@/models/Blog';
 import Comment from '@/models/Comment';
-import { requireAuth, AuthenticatedRequest } from '@/middleware/auth';
+import { requireAdmin, AuthenticatedRequest } from '@/middleware/auth';
 import { refreshPublicPages } from '@/lib/publicCache';
 
 // GET - Get Super Admin dashboard data
@@ -325,5 +325,5 @@ async function performSystemMaintenance(data: { action: string }) {
   }
 }
 
-export const GET = requireAuth(getSuperAdminDataHandler);
-export const POST = requireAuth(performSuperAdminActionHandler); 
+export const GET = requireAdmin(getSuperAdminDataHandler);
+export const POST = requireAdmin(performSuperAdminActionHandler); 

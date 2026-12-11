@@ -34,9 +34,6 @@ export default function DashboardShell({
     ["Notifications", "/dashboard/notifications"],
     ["Settings", "/dashboard/settings"],
     ["Public profile", `/authors/${user._id}`],
-    ...(user.role === "admin" || user.role === "super_admin"
-      ? [["Admin", "/sanatan-super-admin"]]
-      : []),
   ];
 
   return (

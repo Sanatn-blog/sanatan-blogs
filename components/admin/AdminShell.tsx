@@ -18,8 +18,9 @@ import {
   X,
 } from "lucide-react";
 import Avatar from "@/components/articles/Avatar";
-import AccountNotice, { Notice } from "@/components/dashboard/AccountNotice";
-import { useAuth } from "@/hooks/useAuth";
+import PageLoader from "@/components/PageLoader";
+import { useAdmin } from "@/hooks/useAdmin";
+import AdminLogin from "./AdminLogin";
 import { roleNames } from "./ui";
 
 const pages = [
@@ -35,42 +36,20 @@ const pages = [
 const row =
   "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-amber-300";
 
-/** The admin menu. Only admins get to see the pages inside. */
+/** The admin menu. Without an admin session there is only the admin login. */
 export default function AdminShell({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const { user, loading, logout } = useAuth();
+  const { user, loading, logout } = useAdmin();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   useEffect(() => setOpen(false), [pathname]);
 
-  if (loading) return null;
-
-  if (user?.status !== "approved" || !(user.role in roleNames)) {
-    return (
-      <div className="px-4 sm:px-10">
-        <AccountNotice
-          user={user}
-          title="Log in to open the admin panel"
-          text="Use an admin account to manage articles, members and messages."
-        />
-      </div>
-    );
-  }
-  if (user.role === "user") {
-    return (
-      <div className="px-4 sm:px-10">
-        <Notice
-          title="This page is for admins"
-          text="Your account does not have admin access."
-          link={{ href: "/dashboard", label: "Go to your dashboard" }}
-        />
-      </div>
-    );
-  }
+  if (loading) return <PageLoader />;
+  if (!user) return <AdminLogin />;
 
   return (
     <div className="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">

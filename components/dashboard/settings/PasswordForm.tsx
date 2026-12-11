@@ -13,7 +13,7 @@ import { Section, StatusText, type Status } from "./Section";
 const empty = { current: "", next: "", confirm: "" };
 type Values = typeof empty;
 
-export default function PasswordForm() {
+export default function PasswordForm({ admin = false }) {
   const [values, setValues] = useState(empty);
   const [errors, setErrors] = useState<Partial<Values>>({});
   const [saving, setSaving] = useState(false);
@@ -41,7 +41,7 @@ export default function PasswordForm() {
 
     setSaving(true);
     try {
-      await callApi("/api/profile/change-password", "POST", {
+      await callApi(`/api/${admin ? "admin" : "profile"}/change-password`, "POST", {
         currentPassword: values.current,
         newPassword: values.next,
       });
@@ -61,9 +61,11 @@ export default function PasswordForm() {
           id="current-password"
           label="Current password"
           labelAside={
-            <Link href="/forgot-password" className={textLink}>
-              Forgot password?
-            </Link>
+            !admin && (
+              <Link href="/forgot-password" className={textLink}>
+                Forgot password?
+              </Link>
+            )
           }
           type="password"
           autoComplete="current-password"

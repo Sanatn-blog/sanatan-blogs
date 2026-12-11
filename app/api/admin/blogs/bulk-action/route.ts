@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Blog from '@/models/Blog';
 import { articleProblems } from '@/lib/articleRules';
-import { requireAuth, AuthenticatedRequest } from '@/middleware/auth';
+import { requireAdmin, AuthenticatedRequest } from '@/middleware/auth';
 import { refreshPublicPages } from '@/lib/publicCache';
 
 // Define the type for update data
@@ -153,4 +153,4 @@ async function bulkActionHandler(request: AuthenticatedRequest) {
   }
 }
 
-export const POST = requireAuth(bulkActionHandler); 
+export const POST = requireAdmin(bulkActionHandler); 

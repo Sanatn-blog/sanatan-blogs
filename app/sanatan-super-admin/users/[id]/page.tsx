@@ -29,7 +29,7 @@ import {
   textLink,
 } from "@/components/dashboard/ui";
 import { useAction } from "@/hooks/useAction";
-import { useAuth } from "@/hooks/useAuth";
+import { useAdmin } from "@/hooks/useAdmin";
 import { useLoad } from "@/hooks/useLoad";
 import { callApi } from "@/lib/callApi";
 import { dateFormat, dateTimeFormat } from "@/lib/dates";
@@ -89,7 +89,7 @@ interface PartProps {
 }
 
 function MemberDetails({ member, onChanged }: PartProps) {
-  const { user: me } = useAuth();
+  const { user: me } = useAdmin();
   const superAdmin = me?.role === "super_admin";
   const own = member._id === me?._id;
   const allowed = superAdmin || member.role !== "super_admin";

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyToken } from '@/lib/jwt';
+import { verifyAdminToken, verifyToken } from '@/lib/jwt';
 import connectDB from '@/lib/mongodb';
 import User from '@/models/User';
 
@@ -29,7 +29,10 @@ export interface AuthenticatedRequest extends NextRequest {
   user?: AuthenticatedUser;
 }
 
-export async function authenticateUser(request: AuthenticatedRequest): Promise<{
+export async function authenticateUser(
+  request: AuthenticatedRequest,
+  verify = verifyToken
+): Promise<{
   success: boolean;
   user?: AuthenticatedUser;
   error?: string;
@@ -43,7 +46,7 @@ export async function authenticateUser(request: AuthenticatedRequest): Promise<{
 
     const token = authHeader.substring(7);
 
-    const decoded = verifyToken(token);
+    const decoded = verify(token);
 
     if (!decoded) {
       return { success: false, error: 'Invalid token' };
@@ -117,13 +120,14 @@ export function requireAuth<T extends { params: Promise<Record<string, string>> 
   };
 }
 
-export function requireRole(roles: string[]) {
+/** For the admin APIs: needs a token from the admin login, not the normal one. */
+function requireRole(roles: string[]) {
   return function <T extends { params: Promise<Record<string, string>> }>(
     handler: (req: AuthenticatedRequest, context: T) => Promise<NextResponse>
   ) {
     return async (request: AuthenticatedRequest, context: T) => {
-      const authResult = await authenticateUser(request);
-      
+      const authResult = await authenticateUser(request, verifyAdminToken);
+
       if (!authResult.success) {
         return NextResponse.json(
           { error: authResult.error },

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Blog from '@/models/Blog';
-import { requireAuth, AuthenticatedRequest } from '@/middleware/auth';
+import { requireAdmin, AuthenticatedRequest } from '@/middleware/auth';
 import { refreshPublicPages } from '@/lib/publicCache';
 
 async function unpublishBlogHandler(request: AuthenticatedRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -54,4 +54,4 @@ async function unpublishBlogHandler(request: AuthenticatedRequest, { params }: {
   }
 }
 
-export const POST = requireAuth(unpublishBlogHandler); 
+export const POST = requireAdmin(unpublishBlogHandler); 

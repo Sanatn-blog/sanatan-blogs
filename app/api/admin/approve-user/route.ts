@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import User from '@/models/User';
-import { requireAuth, AuthenticatedRequest } from '@/middleware/auth';
+import { requireAdmin, AuthenticatedRequest } from '@/middleware/auth';
 import { refreshPublicPages } from '@/lib/publicCache';
 
 async function approveUserHandler(request: AuthenticatedRequest) {
@@ -68,4 +68,4 @@ async function approveUserHandler(request: AuthenticatedRequest) {
   }
 }
 
-export const POST = requireAuth(approveUserHandler); 
+export const POST = requireAdmin(approveUserHandler); 

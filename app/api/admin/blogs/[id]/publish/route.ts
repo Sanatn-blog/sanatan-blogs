@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Blog from "@/models/Blog";
 import { articleProblems } from "@/lib/articleRules";
-import { requireAuth, AuthenticatedRequest } from "@/middleware/auth";
+import { requireAdmin, AuthenticatedRequest } from "@/middleware/auth";
 import { refreshPublicPages } from "@/lib/publicCache";
 
 async function publishBlogHandler(
@@ -84,4 +84,4 @@ async function publishBlogHandler(
   }
 }
 
-export const POST = requireAuth(publishBlogHandler);
+export const POST = requireAdmin(publishBlogHandler);

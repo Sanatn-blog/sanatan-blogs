@@ -3,6 +3,7 @@
 import { useAuth } from '@/hooks/useAuth';
 import Navbar from '@/components/Navbar';
 import { usePathname } from 'next/navigation';
+import { isAdminPath } from '@/lib/adminSession';
 import Footer from './Footer';
 import PageLoader from './PageLoader';
 
@@ -16,14 +17,14 @@ export default function ClientLayoutContent({ children }: ClientLayoutContentPro
 
   // Pages where navbar should be hidden
   const hideNavbarPages = ['/login', '/register', '/forgot-password', '/verify-email', '/email-verified'];
-  const shouldHideNavbar = hideNavbarPages.includes(pathname) || /^\/sanatan-super-admin(\/|$)/.test(pathname);
+  const shouldHideNavbar = hideNavbarPages.includes(pathname) || isAdminPath(pathname);
 
   // Show loading state until mounted to prevent hydration mismatch. These pages
   // are public, so they render at once (and in the server HTML, for crawlers)
   // while only the navbar's account area waits for the auth check.
   const authPending = !mounted || loading;
   const rendersWithoutAuth = ['/', '/about', '/contact', '/privacy', '/terms'].includes(pathname) || /^\/(blogs|authors|dashboard|donate|write-blog)(\/|$)/.test(pathname);
-  if (authPending && !rendersWithoutAuth) {
+  if (authPending && !rendersWithoutAuth && !isAdminPath(pathname)) {
     return <PageLoader />;
   }
 
