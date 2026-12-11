@@ -16,6 +16,7 @@ import {
   td,
   th,
 } from "@/components/admin/ui";
+import { TableSkeleton } from "@/components/admin/skeletons";
 import Pager from "@/components/dashboard/Pager";
 import { PageTitle, secondaryButton } from "@/components/dashboard/ui";
 import { useAction } from "@/hooks/useAction";
@@ -152,6 +153,7 @@ export default function AdminSubscribersPage() {
 
       <Results
         list={list}
+        skeleton={<TableSkeleton />}
         total={data?.pagination.total}
         name="subscriber"
         empty="No subscribers yet. Visitors can sign up at the bottom of every page."

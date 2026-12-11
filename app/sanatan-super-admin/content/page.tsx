@@ -18,6 +18,7 @@ import {
   td,
   th,
 } from "@/components/admin/ui";
+import { TableSkeleton } from "@/components/admin/skeletons";
 import Pager from "@/components/dashboard/Pager";
 import {
   PageTitle,
@@ -224,6 +225,7 @@ export default function AdminArticlesPage() {
 
       <Results
         list={list}
+        skeleton={<TableSkeleton lead="cover" checkbox />}
         total={data?.total}
         name="article"
         empty="No one has written an article yet."

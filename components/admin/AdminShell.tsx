@@ -21,6 +21,7 @@ import Avatar from "@/components/articles/Avatar";
 import PageLoader from "@/components/PageLoader";
 import { useAdmin } from "@/hooks/useAdmin";
 import AdminLogin from "./AdminLogin";
+import { ShellSkeleton } from "./skeletons";
 import { roleNames } from "./ui";
 
 const pages = [
@@ -42,13 +43,15 @@ export default function AdminShell({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, loading, logout } = useAdmin();
+  const { user, loading, resuming, logout } = useAdmin();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   useEffect(() => setOpen(false), [pathname]);
 
-  if (loading) return <PageLoader />;
+  if (loading) {
+    return resuming ? <ShellSkeleton pathname={pathname} /> : <PageLoader />;
+  }
   if (!user) return <AdminLogin />;
 
   return (

@@ -12,6 +12,7 @@ import {
   card,
   statusName,
 } from "@/components/admin/ui";
+import { MessagesSkeleton } from "@/components/admin/skeletons";
 import Avatar from "@/components/articles/Avatar";
 import Pager from "@/components/dashboard/Pager";
 import {
@@ -130,6 +131,7 @@ export default function AdminMessagesPage() {
 
       <Results
         list={list}
+        skeleton={<MessagesSkeleton />}
         total={data?.pagination.total}
         name="message"
         empty="No messages yet."

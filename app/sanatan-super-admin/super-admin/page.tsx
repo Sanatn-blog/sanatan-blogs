@@ -12,10 +12,10 @@ import {
   StatusBadge,
   count,
 } from "@/components/admin/ui";
+import { AdminsSkeleton, Loading } from "@/components/admin/skeletons";
 import {
   LoadFailed,
   PageTitle,
-  Skeleton,
   primaryButton,
 } from "@/components/dashboard/ui";
 import { useAction } from "@/hooks/useAction";
@@ -71,7 +71,11 @@ function Admins() {
           }}
         />
       )}
-      {!loaded && !error && <Skeleton rows={3} />}
+      {!loaded && !error && (
+        <Loading>
+          <AdminsSkeleton />
+        </Loading>
+      )}
       {loaded && (
         <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="min-w-0 space-y-6">

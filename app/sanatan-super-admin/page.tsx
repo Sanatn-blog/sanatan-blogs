@@ -10,12 +10,12 @@ import {
   UserRound,
 } from "lucide-react";
 import DailyChart from "@/components/admin/DailyChart";
+import { Loading, OverviewSkeleton } from "@/components/admin/skeletons";
 import { Panel, StatusBadge, card, count } from "@/components/admin/ui";
 import {
   Filters,
   LoadFailed,
   PageTitle,
-  Skeleton,
   secondaryButton,
   textLink,
 } from "@/components/dashboard/ui";
@@ -87,7 +87,11 @@ export default function AdminOverviewPage() {
         </button>
       </PageTitle>
       {error && <LoadFailed message={error} retry={reload} />}
-      {loading && !latest && <Skeleton rows={6} />}
+      {loading && !latest && (
+        <Loading>
+          <OverviewSkeleton />
+        </Loading>
+      )}
       {latest && (
         <div
           aria-busy={loading}

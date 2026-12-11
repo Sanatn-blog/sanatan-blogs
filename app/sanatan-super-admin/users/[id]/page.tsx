@@ -20,9 +20,9 @@ import {
   roleNames,
   statusName,
 } from "@/components/admin/ui";
+import { Loading, MemberSkeleton } from "@/components/admin/skeletons";
 import {
   LoadFailed,
-  Skeleton,
   primaryButton,
   secondaryButton,
   textLink,
@@ -76,7 +76,11 @@ export default function AdminMemberPage() {
         All members
       </Link>
       {error && <LoadFailed message={error} retry={reload} />}
-      {!latest && !error && <Skeleton rows={5} />}
+      {!latest && !error && (
+        <Loading>
+          <MemberSkeleton />
+        </Loading>
+      )}
       {latest && <MemberDetails member={latest.user} onChanged={reload} />}
     </>
   );

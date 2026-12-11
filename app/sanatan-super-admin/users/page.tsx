@@ -20,6 +20,7 @@ import {
   td,
   th,
 } from "@/components/admin/ui";
+import { TableSkeleton } from "@/components/admin/skeletons";
 import Avatar from "@/components/articles/Avatar";
 import Pager from "@/components/dashboard/Pager";
 import {
@@ -265,6 +266,7 @@ export default function AdminMembersPage() {
 
       <Results
         list={list}
+        skeleton={<TableSkeleton lead="avatar" checkbox={canSelect} />}
         total={data && total}
         name="member"
         empty="No members yet."
