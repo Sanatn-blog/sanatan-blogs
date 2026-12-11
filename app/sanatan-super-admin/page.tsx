@@ -466,28 +466,28 @@ export default function AdminDashboard() {
         <h2 className="text-xl font-bold text-white mb-8">Quick Actions</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <button 
-            onClick={() => router.push('/admin/users')}
+            onClick={() => router.push('/sanatan-super-admin/users')}
             className="group flex items-center justify-center space-x-3 p-6 bg-gradient-to-br from-blue-500/10 to-cyan-500/10 hover:from-blue-500/20 hover:to-cyan-500/20 rounded-2xl transition-all duration-300 border border-blue-500/20 hover:border-blue-500/40 hover:scale-105"
           >
             <Users className="h-6 w-6 text-blue-400 group-hover:scale-110 transition-transform" />
             <span className="font-semibold text-blue-400 group-hover:text-blue-300 transition-colors">Manage Users</span>
           </button>
           <button 
-            onClick={() => router.push('/admin/content')}
+            onClick={() => router.push('/sanatan-super-admin/content')}
             className="group flex items-center justify-center space-x-3 p-6 bg-gradient-to-br from-emerald-500/10 to-teal-500/10 hover:from-emerald-500/20 hover:to-teal-500/20 rounded-2xl transition-all duration-300 border border-emerald-500/20 hover:border-emerald-500/40 hover:scale-105"
           >
             <FileText className="h-6 w-6 text-emerald-400 group-hover:scale-110 transition-transform" />
             <span className="font-semibold text-emerald-400 group-hover:text-emerald-300 transition-colors">Review Content</span>
           </button>
           <button 
-            onClick={() => router.push('/admin/contacts')}
+            onClick={() => router.push('/sanatan-super-admin/contacts')}
             className="group flex items-center justify-center space-x-3 p-6 bg-gradient-to-br from-orange-500/10 to-red-500/10 hover:from-orange-500/20 hover:to-red-500/20 rounded-2xl transition-all duration-300 border border-orange-500/20 hover:border-orange-500/40 hover:scale-105"
           >
             <Mail className="h-6 w-6 text-orange-400 group-hover:scale-110 transition-transform" />
             <span className="font-semibold text-orange-400 group-hover:text-orange-300 transition-colors">View Contacts</span>
           </button>
           <button 
-            onClick={() => router.push('/admin/subscriptions')}
+            onClick={() => router.push('/sanatan-super-admin/subscriptions')}
             className="group flex items-center justify-center space-x-3 p-6 bg-gradient-to-br from-purple-500/10 to-pink-500/10 hover:from-purple-500/20 hover:to-pink-500/20 rounded-2xl transition-all duration-300 border border-purple-500/20 hover:border-purple-500/40 hover:scale-105"
           >
             <PieChart className="h-6 w-6 text-purple-400 group-hover:scale-110 transition-transform" />

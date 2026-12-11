@@ -79,38 +79,38 @@ export default function AdminLayout({
 
   const adminNavItems = [
     {
-      href: '/admin',
+      href: '/sanatan-super-admin',
       icon: BarChart3,
       label: 'Dashboard',
       description: 'Overview & Analytics'
     },
     {
-      href: '/admin/super-admin',
+      href: '/sanatan-super-admin/super-admin',
       icon: Crown,
       label: 'Super Admin',
       description: 'Complete platform control',
       superAdminOnly: true
     },
     {
-      href: '/admin/users',
+      href: '/sanatan-super-admin/users',
       icon: Users,
       label: 'User Management',
       description: 'Manage user accounts'
     },
     {
-      href: '/admin/content',
+      href: '/sanatan-super-admin/content',
       icon: FileText,
       label: 'Content Management',
       description: 'Manage blog posts'
     },
     {
-      href: '/admin/contacts',
+      href: '/sanatan-super-admin/contacts',
       icon: Mail,
       label: 'Contact Submissions',
       description: 'Manage contact forms'
     },
     {
-      href: '/admin/settings',
+      href: '/sanatan-super-admin/settings',
       icon: Settings,
       label: 'Site Settings',
       description: 'Configure site settings',
