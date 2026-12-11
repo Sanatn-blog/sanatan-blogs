@@ -21,7 +21,7 @@ import {
   secondaryButton,
 } from "@/components/dashboard/ui";
 import { useAction } from "@/hooks/useAction";
-import { useAuth } from "@/hooks/useAuth";
+import { useAdmin } from "@/hooks/useAdmin";
 import { useLoad } from "@/hooks/useLoad";
 import { callApi } from "@/lib/callApi";
 
@@ -35,7 +35,7 @@ interface Member {
 }
 
 export default function AdminsPage() {
-  const { user } = useAuth();
+  const { user } = useAdmin();
 
   if (user?.role !== "super_admin") {
     return (

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Blog from '@/models/Blog';
 import User from '@/models/User';
-import { requireAuth, AuthenticatedRequest } from '@/middleware/auth';
+import { requireAdmin, AuthenticatedRequest } from '@/middleware/auth';
 import { refreshPublicPages } from '@/lib/publicCache';
 
 async function deleteBlogHandler(request: AuthenticatedRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -60,4 +60,4 @@ async function deleteBlogHandler(request: AuthenticatedRequest, { params }: { pa
   }
 }
 
-export const POST = requireAuth(deleteBlogHandler); 
+export const POST = requireAdmin(deleteBlogHandler); 

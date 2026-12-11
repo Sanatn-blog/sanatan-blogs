@@ -3,7 +3,7 @@ import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
 import Blog from "@/models/Blog";
 import Comment from "@/models/Comment";
-import { requireAuth, AuthenticatedRequest } from "@/middleware/auth";
+import { requireAdmin, AuthenticatedRequest } from "@/middleware/auth";
 import { refreshPublicPages } from "@/lib/publicCache";
 
 // Force dynamic rendering and disable caching for fresh user details
@@ -308,7 +308,7 @@ async function patchUserHandler(
   }
 }
 
-export const GET = requireAuth(getUserHandler);
-export const PATCH = requireAuth(patchUserHandler);
-export const PUT = requireAuth(updateUserHandler);
-export const DELETE = requireAuth(deleteUserHandler);
+export const GET = requireAdmin(getUserHandler);
+export const PATCH = requireAdmin(patchUserHandler);
+export const PUT = requireAdmin(updateUserHandler);
+export const DELETE = requireAdmin(deleteUserHandler);

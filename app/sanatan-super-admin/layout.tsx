@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import AdminShell from "@/components/admin/AdminShell";
+import { AdminProvider } from "@/hooks/useAdmin";
 import { tiro } from "@/lib/fonts";
 
 export const metadata: Metadata = {
@@ -14,7 +15,9 @@ export default function AdminLayout({
 }) {
   return (
     <div className={`${tiro.variable} min-h-screen bg-[#fdfaf6] text-gray-900`}>
-      <AdminShell>{children}</AdminShell>
+      <AdminProvider>
+        <AdminShell>{children}</AdminShell>
+      </AdminProvider>
     </div>
   );
 }

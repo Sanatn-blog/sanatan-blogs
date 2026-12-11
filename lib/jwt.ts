@@ -75,6 +75,29 @@ export function verifyToken(token: string): SimpleJWTPayload | null {
   }
 }
 
+/**
+ * Admin sessions have their own kind of token. A token from the normal login
+ * does not open the admin panel, and an admin token is no login on the site.
+ */
+export function generateAdminToken(userId: string): string {
+  return jwt.sign({ userId }, getJWTSecret(), {
+    expiresIn: '1d',
+    issuer: 'sanatan-blogs',
+    audience: 'sanatan-blogs-admins'
+  });
+}
+
+export function verifyAdminToken(token: string): SimpleJWTPayload | null {
+  try {
+    return jwt.verify(token, getJWTSecret(), {
+      issuer: 'sanatan-blogs',
+      audience: 'sanatan-blogs-admins'
+    }) as SimpleJWTPayload;
+  } catch {
+    return null;
+  }
+}
+
 export function verifySecureToken(token: string): SecureJWTPayload | null {
   try {
     const JWT_SECRET = getJWTSecret();

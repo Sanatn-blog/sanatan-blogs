@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Blog from '@/models/Blog';
-import { requireAuth, AuthenticatedRequest } from '@/middleware/auth';
+import { requireAdmin, AuthenticatedRequest } from '@/middleware/auth';
 import { refreshPublicPages } from '@/lib/publicCache';
 
 async function unbanBlogHandler(request: AuthenticatedRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -55,4 +55,4 @@ async function unbanBlogHandler(request: AuthenticatedRequest, { params }: { par
   }
 }
 
-export const POST = requireAuth(unbanBlogHandler); 
+export const POST = requireAdmin(unbanBlogHandler); 

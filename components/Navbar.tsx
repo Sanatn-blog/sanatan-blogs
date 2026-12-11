@@ -86,17 +86,12 @@ export default function Navbar({
     return href !== "/" && pathname.startsWith(`${href}/`) ? "true" : undefined;
   };
 
-  const isAdmin = user?.role === "admin" || user?.role === "super_admin";
   const accountLinks = user && [
     ["Dashboard", "/dashboard"],
     ["Your articles", "/dashboard/blogs"],
     ["Saved articles", "/dashboard/bookmarks"],
     ["Public profile", `/authors/${user._id}`],
     ["Settings", "/dashboard/settings"],
-  ];
-  const adminLinks = [
-    ["Admin", "/sanatan-super-admin"],
-    ["Manage members", "/sanatan-super-admin/users"],
   ];
 
   return (
@@ -265,28 +260,19 @@ export default function Navbar({
                       {user.email}
                     </p>
                   </div>
-                  {[accountLinks!, ...(isAdmin ? [adminLinks] : [])].map(
-                    (links, index) => (
-                      <ul
-                        key={index}
-                        className="border-b border-gray-200 py-1.5"
-                      >
-                        {links.map(([name, href]) => (
-                          <li key={href}>
-                            <Link
-                              href={href}
-                              aria-current={
-                                pathname === href ? "page" : undefined
-                              }
-                              className={`aria-[current=page]:font-semibold ${row}`}
-                            >
-                              {name}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    ),
-                  )}
+                  <ul className="border-b border-gray-200 py-1.5">
+                    {accountLinks!.map(([name, href]) => (
+                      <li key={href}>
+                        <Link
+                          href={href}
+                          aria-current={pathname === href ? "page" : undefined}
+                          className={`aria-[current=page]:font-semibold ${row}`}
+                        >
+                          {name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
                   <div className="py-1.5">
                     <button
                       type="button"

@@ -28,7 +28,7 @@ import {
   secondaryButton,
 } from "@/components/dashboard/ui";
 import { useAction } from "@/hooks/useAction";
-import { useAuth } from "@/hooks/useAuth";
+import { useAdmin } from "@/hooks/useAdmin";
 import { useListParams } from "@/hooks/useListParams";
 import { useLoad } from "@/hooks/useLoad";
 import { callApi } from "@/lib/callApi";
@@ -59,7 +59,7 @@ const day = (date?: string) =>
   date ? dateFormat.format(new Date(date)) : "Never";
 
 export default function AdminMembersPage() {
-  const { user: me } = useAuth();
+  const { user: me } = useAdmin();
   const { get, page, query, change } = useListParams();
   const list = useLoad<Members>(`/api/admin/users?limit=20&${query}`);
   const { run, busy, error } = useAction();
