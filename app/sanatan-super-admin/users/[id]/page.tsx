@@ -52,7 +52,6 @@ interface Member {
   recentBlogs: {
     _id: string;
     title: string;
-    slug: string;
     status: string;
     createdAt: string;
   }[];
@@ -189,9 +188,7 @@ function MemberDetails({ member, onChanged }: PartProps) {
               {member.recentBlogs.map((article) => (
                 <li key={article._id}>
                   <Link
-                    href={`${ADMIN_PATH}/content?${new URLSearchParams({
-                      search: article.title.slice(0, 100),
-                    })}`}
+                    href={`${ADMIN_PATH}/content/${article._id}`}
                     className="flex items-start justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-orange-50/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-orange-600"
                   >
                     <span className="min-w-0">

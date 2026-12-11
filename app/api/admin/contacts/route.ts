@@ -8,99 +8,50 @@ import { contains } from "@/lib/search";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-interface ContactQuery {
-  status?: string;
-  $or?: Array<{
-    name?: { $regex: string; $options: string };
-    email?: { $regex: string; $options: string };
-    subject?: { $regex: string; $options: string };
-  }>;
-}
-
-interface StatsMap {
-  [key: string]: number;
-}
+const LIMIT = 20;
+const noneYet = { new: 0, read: 0, replied: 0, archived: 0 };
 
 async function getContactsHandler(request: NextRequest) {
   try {
     await connectDB();
 
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || "10");
-    const status = searchParams.get("status");
+    const page = Math.max(1, Number(searchParams.get("page")) || 1);
+    const status = searchParams.get("status") ?? "";
     const search = searchParams.get("search");
 
-    const skip = (page - 1) * limit;
+    const filter = search
+      ? {
+          $or: [
+            { name: contains(search) },
+            { email: contains(search) },
+            { subject: contains(search) },
+          ],
+        }
+      : {};
+    const query = status in noneYet ? { ...filter, status } : filter;
 
-    // Build query
-    const query: ContactQuery = {};
-    if (status && ["new", "read", "replied", "archived"].includes(status)) {
-      query.status = status;
-    }
-    if (search) {
-      query.$or = [
-        { name: contains(search) },
-        { email: contains(search) },
-        { subject: contains(search) },
-      ];
-    }
-
-    // Get contacts with pagination
-    const contacts = await Contact.find(query)
-      .select("-ipAddress -userAgent")
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit);
-
-    // Get total count for pagination
-    const total = await Contact.countDocuments(query);
-
-    // Get statistics
-    const stats = await Contact.aggregate([
-      {
-        $group: {
-          _id: "$status",
-          count: { $sum: 1 },
-        },
-      },
+    const [contacts, total, byStatus] = await Promise.all([
+      Contact.find(query)
+        .select("-ipAddress -userAgent")
+        .sort({ createdAt: -1, _id: -1 })
+        .skip((page - 1) * LIMIT)
+        .limit(LIMIT)
+        .lean(),
+      Contact.countDocuments(query),
+      // For the status tabs, so of every message the search matches.
+      Contact.aggregate<{ _id: string; count: number }>([
+        { $match: filter },
+        { $group: { _id: "$status", count: { $sum: 1 } } },
+      ]),
     ]);
-
-    const statsMap = stats.reduce((acc: StatsMap, stat) => {
-      acc[stat._id] = stat.count;
-      return acc;
-    }, {});
-
-    // Get today's submissions
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const todaySubmissions = await Contact.countDocuments({
-      createdAt: { $gte: today },
-    });
-
-    // Get this week's submissions
-    const weekAgo = new Date();
-    weekAgo.setDate(weekAgo.getDate() - 7);
-    const weekSubmissions = await Contact.countDocuments({
-      createdAt: { $gte: weekAgo },
-    });
 
     return NextResponse.json({
       contacts,
-      pagination: {
-        page,
-        limit,
-        total,
-        pages: Math.ceil(total / limit),
-      },
+      pagination: { total, pages: Math.ceil(total / LIMIT) },
       stats: {
-        new: statsMap.new || 0,
-        read: statsMap.read || 0,
-        replied: statsMap.replied || 0,
-        archived: statsMap.archived || 0,
-        total: total,
-        today: todaySubmissions,
-        thisWeek: weekSubmissions,
+        ...noneYet,
+        ...Object.fromEntries(byStatus.map(({ _id, count }) => [_id, count])),
       },
     });
   } catch (error) {

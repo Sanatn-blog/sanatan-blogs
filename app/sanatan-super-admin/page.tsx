@@ -45,14 +45,11 @@ interface Overview {
 
 const articleStatuses = ["published", "draft", "archived", "banned"] as const;
 
-const searchFor = (page: string, text = "") =>
-  `${ADMIN_PATH}/${page}?${new URLSearchParams({ search: text.slice(0, 100) })}`;
-
 const activity = {
   article: {
     icon: FileText,
     text: "wrote",
-    href: (_id: string, title?: string) => searchFor("content", title),
+    href: (id: string) => `${ADMIN_PATH}/content/${id}`,
   },
   member: {
     icon: UserRound,
@@ -62,7 +59,8 @@ const activity = {
   message: {
     icon: Mail,
     text: "sent",
-    href: (_id: string, title?: string) => searchFor("contacts", title),
+    href: (_id: string, subject = "") =>
+      `${ADMIN_PATH}/contacts?${new URLSearchParams({ search: subject.slice(0, 100) })}`,
   },
 };
 
@@ -322,7 +320,7 @@ function MostRead({ articles }: { articles: Overview["topArticles"] }) {
           {articles.map(({ id, title, views }) => (
             <li key={id}>
               <Link
-                href={searchFor("content", title)}
+                href={`${ADMIN_PATH}/content/${id}`}
                 className={`block px-5 py-3.5 ${rowLink}`}
               >
                 <span className="line-clamp-2 font-medium [overflow-wrap:anywhere]">

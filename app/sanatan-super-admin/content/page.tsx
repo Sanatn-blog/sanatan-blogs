@@ -3,13 +3,12 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { FileText } from "lucide-react";
+import { ChevronRight, ExternalLink, FileText } from "lucide-react";
 import { controlClass } from "@/components/auth/Field";
 import {
   ConfirmButton,
-  Dialog,
+  CountTabs,
   ErrorText,
-  Facts,
   Results,
   SearchBox,
   StatusBadge,
@@ -21,71 +20,69 @@ import {
 } from "@/components/admin/ui";
 import Pager from "@/components/dashboard/Pager";
 import {
-  Filters,
   PageTitle,
-  primaryButton,
   quietButton,
   secondaryButton,
-  textLink,
 } from "@/components/dashboard/ui";
 import { useAction } from "@/hooks/useAction";
 import { useListParams } from "@/hooks/useListParams";
 import { useLoad } from "@/hooks/useLoad";
+import {
+  articleActions,
+  changeArticles,
+  type ArticleAction,
+} from "@/lib/adminArticles";
+import { ADMIN_PATH } from "@/lib/adminSession";
 import { CATEGORIES } from "@/lib/articleRules";
-import { callApi } from "@/lib/callApi";
 import { dateFormat } from "@/lib/dates";
 
 interface Article {
   _id: string;
   title: string;
-  slug: string;
-  excerpt?: string;
   featuredImage?: string;
   /** Null once the account is deleted. */
   author: { _id: string; name: string } | null;
   category?: string | null;
   status: string;
   views: number;
-  likes: number;
   comments: number;
-  publishedAt?: string | null;
   createdAt: string;
-  updatedAt: string;
 }
 
 interface Articles {
   articles: Article[];
   total: number;
   totalPages: number;
+  /** By status, of every article the category and the search match. */
   counts: Record<string, number>;
 }
 
-const filters = [
-  ["", "All"],
+const statuses = [
   ["published", "Published"],
   ["draft", "Drafts"],
   ["archived", "Archived"],
   ["banned", "Blocked"],
 ] as const;
 
-/** How each action is described once it is done. */
-const done: Record<string, string> = {
-  publish: "published",
-  unpublish: "moved to drafts",
-  archive: "archived",
-  ban: "blocked",
-  unban: "unblocked and moved to drafts",
-  delete: "deleted",
-};
+const sorts = [
+  ["", "Newest first"],
+  ["oldest", "Oldest first"],
+  ["changed", "Last changed"],
+  ["views", "Most viewed"],
+  ["title", "Title, A to Z"],
+] as const;
+
+const select = `${controlClass(false)} text-base`;
+
+const number = (n: number) => n.toLocaleString("en-IN");
 
 const day = (date: string) => dateFormat.format(new Date(date));
 
 export default function AdminArticlesPage() {
   const { get, page, query, change } = useListParams();
   const list = useLoad<Articles>(`/api/admin/blogs?${query}`);
-  const { run, busy, error, clearError } = useAction();
+  const { run, busy, error } = useAction();
   const [selected, setSelected] = useState<string[]>([]);
-  const [open, setOpen] = useState<Article>();
 
   useEffect(() => setSelected([]), [query]);
 
@@ -98,24 +95,15 @@ export default function AdminArticlesPage() {
   const allSelected =
     articles.length > 0 && selected.length === articles.length;
 
-  const act = async (action: string, ids: string[]) => {
-    const name = ids.length === 1 ? "Article" : count(ids.length, "article");
+  const act = async (action: ArticleAction) => {
     const ok = await run(
-      () =>
-        // On its own, publishing also tells the author.
-        action === "publish" && ids.length === 1
-          ? callApi(`/api/admin/blogs/${ids[0]}/publish`, "POST")
-          : callApi("/api/admin/blogs/bulk-action", "POST", {
-              action,
-              blogIds: ids,
-            }),
-      `${name} ${done[action]}`,
+      () => changeArticles(action, selected),
+      `${count(selected.length, "article")} ${articleActions[action]}`,
     );
     if (!ok) return;
     setSelected([]);
-    setOpen(undefined);
     // The last ones on a page take the page with them.
-    if (page > 1 && ids.length === articles.length) change({ page: page - 1 });
+    if (page > 1 && allSelected) change({ page: page - 1 });
     else list.reload();
   };
 
@@ -129,41 +117,64 @@ export default function AdminArticlesPage() {
       <PageTitle title="Articles">
         <Link
           href="/write-blog"
-          className={`w-full sm:w-auto ${primaryButton}`}
+          target="_blank"
+          className={`gap-2 bg-white ${secondaryButton}`}
         >
-          Write an article
+          Write on the site
+          <ExternalLink className="h-4 w-4" aria-hidden />
         </Link>
       </PageTitle>
 
-      <div className="mt-8 space-y-4">
-        <Filters
+      <div className="mt-6 space-y-5">
+        <CountTabs
           label="Status"
-          options={filters.map(
-            ([value, name]) =>
-              [
-                value,
-                value && data ? `${name} (${data.counts[value] ?? 0})` : name,
-              ] as const,
-          )}
-          value={status as (typeof filters)[number][0]}
+          tabs={[
+            [
+              "",
+              "All",
+              data &&
+                Object.values(data.counts).reduce((sum, n) => sum + n, 0),
+            ],
+            ...statuses.map(
+              ([value, name]) =>
+                [value, name, data && (data.counts[value] ?? 0)] as const,
+            ),
+          ]}
+          value={status}
           onChange={(status) => change({ status })}
         />
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <SearchBox
-            label="Search by title or tag"
-            value={search}
-            onChange={(search) => change({ search })}
-          />
-          <div className="sm:w-56">
+        <div className="grid grid-cols-2 gap-3 sm:flex">
+          <div className="col-span-2 sm:mr-auto">
+            <SearchBox
+              label="Search by title or tag"
+              value={search}
+              onChange={(search) => change({ search })}
+            />
+          </div>
+          <div className="sm:w-48">
             <select
               aria-label="Category"
               value={category}
               onChange={(event) => change({ category: event.target.value })}
-              className={`${controlClass(false)} text-base`}
+              className={select}
             >
               <option value="">All categories</option>
               {CATEGORIES.map((category) => (
                 <option key={category}>{category}</option>
+              ))}
+            </select>
+          </div>
+          <div className="sm:w-44">
+            <select
+              aria-label="Sort by"
+              value={get("sort")}
+              onChange={(event) => change({ sort: event.target.value })}
+              className={select}
+            >
+              {sorts.map(([value, name]) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
               ))}
             </select>
           </div>
@@ -177,16 +188,18 @@ export default function AdminArticlesPage() {
           <p role="status" className="mr-2 font-semibold">
             {selected.length} selected
           </p>
-          {[
-            ["publish", "Publish"],
-            ["unpublish", "Move to drafts"],
-            ["archive", "Archive"],
-          ].map(([action, name]) => (
+          {(
+            [
+              ["publish", "Publish"],
+              ["unpublish", "Move to drafts"],
+              ["archive", "Archive"],
+            ] as const
+          ).map(([action, name]) => (
             <button
               key={action}
               type="button"
               disabled={busy}
-              onClick={() => act(action, selected)}
+              onClick={() => act(action)}
               className={secondaryButton}
             >
               {name}
@@ -196,7 +209,7 @@ export default function AdminArticlesPage() {
             label="Delete"
             question={`Delete ${count(selected.length, "article")}? This cannot be undone.`}
             disabled={busy}
-            onConfirm={() => act("delete", selected)}
+            onConfirm={() => act("delete")}
           />
           <button
             type="button"
@@ -207,7 +220,7 @@ export default function AdminArticlesPage() {
           </button>
         </div>
       )}
-      {!open && <ErrorText>{error}</ErrorText>}
+      <ErrorText>{error}</ErrorText>
 
       <Results
         list={list}
@@ -237,11 +250,14 @@ export default function AdminArticlesPage() {
                 </th>
                 <th className={th}>Article</th>
                 <th className={`hidden md:table-cell ${th}`}>Status</th>
-                <th className={`hidden xl:table-cell ${th}`}>Views</th>
-                <th className={`hidden xl:table-cell ${th}`}>Created</th>
-                <th className={th}>
-                  <span className="sr-only">Actions</span>
+                <th className={`hidden text-right lg:table-cell ${th}`}>
+                  Views
                 </th>
+                <th className={`hidden text-right xl:table-cell ${th}`}>
+                  Comments
+                </th>
+                <th className={`hidden lg:table-cell ${th}`}>Created</th>
+                <td className={td} />
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-200">
@@ -250,7 +266,10 @@ export default function AdminArticlesPage() {
                 return (
                   <tr
                     key={article._id}
-                    className={checked ? "bg-orange-50" : undefined}
+                    // The link on the title covers the row.
+                    className={`relative transition-colors ${
+                      checked ? "bg-orange-50" : "hover:bg-orange-50/60"
+                    }`}
                   >
                     <td className={td}>
                       <input
@@ -258,16 +277,21 @@ export default function AdminArticlesPage() {
                         aria-label={`Select ${article.title}`}
                         checked={checked}
                         onChange={() => toggle(article._id)}
-                        className={checkbox}
+                        className={`relative z-[1] ${checkbox}`}
                       />
                     </td>
-                    <td className={td}>
+                    <td className={`w-full ${td}`}>
                       <div className="flex items-center gap-4">
                         <Cover src={article.featuredImage} />
                         <div className="min-w-0">
-                          <p className="line-clamp-2 font-semibold [overflow-wrap:anywhere]">
-                            {article.title}
-                          </p>
+                          <Link
+                            href={`${ADMIN_PATH}/content/${article._id}`}
+                            className="font-semibold after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-orange-600"
+                          >
+                            <span className="line-clamp-2 [overflow-wrap:anywhere]">
+                              {article.title || "Untitled article"}
+                            </span>
+                          </Link>
                           <p className="mt-0.5 break-words text-sm text-gray-600">
                             {article.author?.name ?? "Deleted member"}
                             {article.category && `, ${article.category}`}
@@ -281,26 +305,26 @@ export default function AdminArticlesPage() {
                     <td className={`hidden md:table-cell ${td}`}>
                       <StatusBadge status={article.status} />
                     </td>
-                    <td className={`hidden tabular-nums xl:table-cell ${td}`}>
-                      {article.views.toLocaleString("en-IN")}
+                    <td
+                      className={`hidden text-right tabular-nums lg:table-cell ${td}`}
+                    >
+                      {number(article.views)}
                     </td>
                     <td
-                      className={`hidden whitespace-nowrap text-gray-600 xl:table-cell ${td}`}
+                      className={`hidden text-right tabular-nums xl:table-cell ${td}`}
+                    >
+                      {number(article.comments)}
+                    </td>
+                    <td
+                      className={`hidden whitespace-nowrap text-gray-600 lg:table-cell ${td}`}
                     >
                       {day(article.createdAt)}
                     </td>
-                    <td className={`text-right ${td}`}>
-                      <button
-                        type="button"
-                        aria-label={`Manage ${article.title}`}
-                        onClick={() => {
-                          clearError();
-                          setOpen(article);
-                        }}
-                        className={secondaryButton}
-                      >
-                        Manage
-                      </button>
+                    <td className={td}>
+                      <ChevronRight
+                        className="h-5 w-5 text-gray-500"
+                        aria-hidden
+                      />
                     </td>
                   </tr>
                 );
@@ -314,108 +338,6 @@ export default function AdminArticlesPage() {
           onChange={(page) => change({ page })}
         />
       </Results>
-
-      {open && (
-        <Dialog title="Article" onClose={() => setOpen(undefined)}>
-          <div className="flex items-start justify-between gap-4">
-            <p className="min-w-0 break-words text-lg font-semibold">
-              {open.title}
-            </p>
-            <StatusBadge status={open.status} />
-          </div>
-          {open.excerpt && (
-            <p className="mt-2 line-clamp-4 break-words text-gray-600">
-              {open.excerpt}
-            </p>
-          )}
-          <div className="mt-5 flex flex-wrap gap-3">
-            <Link
-              href={`/write-blog?edit=${open._id}`}
-              className={secondaryButton}
-            >
-              Edit
-            </Link>
-            {open.status === "published" && (
-              <Link
-                href={`/blogs/${open.slug}`}
-                target="_blank"
-                className={secondaryButton}
-              >
-                View on the site
-              </Link>
-            )}
-          </div>
-
-          <div className="my-6 border-y border-gray-200 py-6">
-            <Facts
-              facts={[
-                [
-                  "Author",
-                  open.author ? (
-                    <Link
-                      href={`/sanatan-super-admin/users/${open.author._id}`}
-                      className={textLink}
-                    >
-                      {open.author.name}
-                    </Link>
-                  ) : (
-                    "Deleted member"
-                  ),
-                ],
-                ["Category", open.category || "None"],
-                ["Views", open.views.toLocaleString("en-IN")],
-                ["Likes", open.likes.toLocaleString("en-IN")],
-                ["Comments", open.comments.toLocaleString("en-IN")],
-                ["Created", day(open.createdAt)],
-                [
-                  "Published",
-                  open.publishedAt ? day(open.publishedAt) : "Not published",
-                ],
-                ["Last changed", day(open.updatedAt)],
-              ]}
-            />
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            {(open.status === "banned"
-              ? [["unban", "Unblock"]]
-              : [
-                  open.status === "published"
-                    ? ["unpublish", "Move to drafts"]
-                    : ["publish", "Publish"],
-                  ...(open.status === "archived"
-                    ? []
-                    : [["archive", "Archive"]]),
-                ]
-            ).map(([action, name]) => (
-              <button
-                key={action}
-                type="button"
-                disabled={busy}
-                onClick={() => act(action, [open._id])}
-                className={secondaryButton}
-              >
-                {name}
-              </button>
-            ))}
-            {open.status !== "banned" && (
-              <ConfirmButton
-                label="Block"
-                question="Block this article? It leaves the site, and the author cannot publish it again."
-                disabled={busy}
-                onConfirm={() => act("ban", [open._id])}
-              />
-            )}
-            <ConfirmButton
-              label="Delete"
-              question="Delete this article? This cannot be undone."
-              disabled={busy}
-              onConfirm={() => act("delete", [open._id])}
-            />
-          </div>
-          <ErrorText>{error}</ErrorText>
-        </Dialog>
-      )}
     </>
   );
 }

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { controlClass } from "@/components/auth/Field";
 import {
+  CountTabs,
   Dialog,
   ErrorText,
   Results,
@@ -9,18 +11,13 @@ import {
   StatusBadge,
   card,
   count,
-  dangerButton,
   solidDangerButton,
   statusName,
   td,
   th,
 } from "@/components/admin/ui";
 import Pager from "@/components/dashboard/Pager";
-import {
-  Filters,
-  PageTitle,
-  secondaryButton,
-} from "@/components/dashboard/ui";
+import { PageTitle, secondaryButton } from "@/components/dashboard/ui";
 import { useAction } from "@/hooks/useAction";
 import { useListParams } from "@/hooks/useListParams";
 import { useLoad } from "@/hooks/useLoad";
@@ -38,8 +35,15 @@ interface Subscriber {
 interface Subscribers {
   subscriptions: Subscriber[];
   pagination: { total: number; pages: number };
+  /** By status, of everyone the search matches. */
   stats: { active: number; unsubscribed: number };
 }
+
+const sorts = [
+  ["", "Newest first"],
+  ["oldest", "Oldest first"],
+  ["email", "Email, A to Z"],
+] as const;
 
 const day = (date: string) => dateFormat.format(new Date(date));
 
@@ -107,29 +111,42 @@ export default function AdminSubscribersPage() {
         People who signed up to get new articles by email.
       </p>
 
-      <div className="mt-8 space-y-4">
-        <Filters
+      <div className="mt-6 space-y-5">
+        <CountTabs
           label="Status"
-          options={[
-            ["", "All"],
-            ...(["active", "unsubscribed"] as const).map(
-              (value) =>
-                [
-                  value,
-                  data
-                    ? `${statusName(value)} (${data.stats[value]})`
-                    : statusName(value),
-                ] as const,
-            ),
+          tabs={[
+            ["", "All", data && data.stats.active + data.stats.unsubscribed],
+            ["active", statusName("active"), data?.stats.active],
+            [
+              "unsubscribed",
+              statusName("unsubscribed"),
+              data?.stats.unsubscribed,
+            ],
           ]}
           value={status}
           onChange={(status) => change({ status })}
         />
-        <SearchBox
-          label="Search by email"
-          value={search}
-          onChange={(search) => change({ search })}
-        />
+        <div className="flex flex-col gap-3 sm:flex-row sm:justify-between">
+          <SearchBox
+            label="Search by email"
+            value={search}
+            onChange={(search) => change({ search })}
+          />
+          <div className="sm:w-44">
+            <select
+              aria-label="Sort by"
+              value={get("sort")}
+              onChange={(event) => change({ sort: event.target.value })}
+              className={`${controlClass(false)} text-base`}
+            >
+              {sorts.map(([value, name]) => (
+                <option key={value} value={value}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
       </div>
       {!removing && <ErrorText>{error}</ErrorText>}
 
@@ -150,7 +167,7 @@ export default function AdminSubscribersPage() {
               <tr>
                 <th className={th}>Email</th>
                 <th className={`hidden sm:table-cell ${th}`}>Status</th>
-                <th className={`hidden md:table-cell ${th}`}>Since</th>
+                <th className={`hidden sm:table-cell ${th}`}>Since</th>
                 <th className={th}>
                   <span className="sr-only">Actions</span>
                 </th>
@@ -158,18 +175,24 @@ export default function AdminSubscribersPage() {
             </thead>
             <tbody className="divide-y divide-gray-200">
               {data?.subscriptions.map((subscriber) => (
-                <tr key={subscriber._id}>
-                  <td className={`break-all ${td}`}>
-                    {subscriber.email}
-                    <div className="mt-1.5 sm:hidden">
+                <tr
+                  key={subscriber._id}
+                  className="transition-colors hover:bg-orange-50/60"
+                >
+                  <td className={`w-full break-all ${td}`}>
+                    <span className="font-medium">{subscriber.email}</span>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:hidden">
                       <StatusBadge status={subscriber.status} />
+                      <span className="text-sm text-gray-600">
+                        {day(subscriber.subscribedAt)}
+                      </span>
                     </div>
                   </td>
                   <td className={`hidden sm:table-cell ${td}`}>
                     <StatusBadge status={subscriber.status} />
                   </td>
                   <td
-                    className={`hidden whitespace-nowrap text-gray-600 md:table-cell ${td}`}
+                    className={`hidden whitespace-nowrap text-gray-600 sm:table-cell ${td}`}
                   >
                     {day(subscriber.subscribedAt)}
                   </td>
@@ -181,7 +204,7 @@ export default function AdminSubscribersPage() {
                         clearError();
                         setRemoving(subscriber);
                       }}
-                      className={dangerButton}
+                      className="min-h-11 rounded-lg px-3 text-sm font-semibold text-red-700 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-orange-600"
                     >
                       Remove
                     </button>
