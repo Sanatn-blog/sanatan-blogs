@@ -6,7 +6,9 @@ import ProfileForm, {
   type Profile,
 } from "@/components/dashboard/settings/ProfileForm";
 import UsernameForm from "@/components/dashboard/settings/UsernameForm";
-import { LoadFailed, PageTitle, Skeleton } from "@/components/dashboard/ui";
+import { SettingsSkeleton } from "@/components/dashboard/skeletons";
+import { LoadFailed, PageTitle } from "@/components/dashboard/ui";
+import { Loading } from "@/components/Bones";
 import { useLoad } from "@/hooks/useLoad";
 
 export default function SettingsPage() {
@@ -24,7 +26,9 @@ export default function SettingsPage() {
         {error ? (
           <LoadFailed message={error} retry={reload} />
         ) : !data ? (
-          <Skeleton rows={6} />
+          <Loading>
+            <SettingsSkeleton />
+          </Loading>
         ) : (
           <>
             <PhotoForm />

@@ -1,3 +1,4 @@
+import { Bone, Loading, times, width } from "@/components/Bones";
 import { ADMIN_PATH } from "@/lib/adminSession";
 
 /**
@@ -6,31 +7,6 @@ import { ADMIN_PATH } from "@/lib/adminSession";
  */
 
 const card = "overflow-hidden rounded-xl border border-gray-200 bg-white";
-
-function Bone({ className }: { className: string }) {
-  return (
-    <span
-      className={`block shrink-0 motion-safe:animate-pulse ${
-        /\brounded/.test(className) ? "" : "rounded"
-      } ${/\bbg-/.test(className) ? "" : "bg-gray-200"} ${className}`}
-    />
-  );
-}
-
-const times = (n: number) => Array.from({ length: n }, (_, i) => i);
-
-/** Text of uneven length looks more like text. */
-const widths = ["w-3/5", "w-2/5", "w-1/2", "w-2/3", "w-5/12"];
-const width = (i: number) => widths[i % widths.length];
-
-/** Goes around a skeleton, to say once that something is loading. */
-export function Loading({ children }: { children: React.ReactNode }) {
-  return (
-    <div role="status" aria-label="Loading">
-      <div aria-hidden>{children}</div>
-    </div>
-  );
-}
 
 /** The table of members, articles or subscribers. */
 export function TableSkeleton({

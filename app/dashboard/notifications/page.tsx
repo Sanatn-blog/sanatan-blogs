@@ -10,10 +10,11 @@ import {
   Filters,
   LoadFailed,
   PageTitle,
-  Skeleton,
   quietButton,
   secondaryButton,
 } from "@/components/dashboard/ui";
+import { NotificationRowsSkeleton } from "@/components/dashboard/skeletons";
+import { Loading } from "@/components/Bones";
 import { useLoad } from "@/hooks/useLoad";
 import { notificationsChanged } from "@/hooks/useNotifications";
 import { callApi } from "@/lib/callApi";
@@ -93,7 +94,11 @@ export default function NotificationsPage() {
         />
       </div>
 
-      {loading && <Skeleton rows={5} />}
+      {loading && (
+        <Loading>
+          <NotificationRowsSkeleton rows={8} />
+        </Loading>
+      )}
       {error && <LoadFailed message={error} retry={reload} />}
       {shown?.length === 0 && (
         <p className="mt-6 text-gray-600">

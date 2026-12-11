@@ -20,7 +20,8 @@ import {
   roleNames,
   statusName,
 } from "@/components/admin/ui";
-import { Loading, MemberSkeleton } from "@/components/admin/skeletons";
+import { Loading } from "@/components/Bones";
+import { MemberSkeleton } from "@/components/admin/skeletons";
 import {
   LoadFailed,
   primaryButton,
