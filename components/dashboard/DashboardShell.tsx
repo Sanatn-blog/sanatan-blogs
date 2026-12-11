@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import AccountNotice from "./AccountNotice";
+import { DashboardSkeleton } from "./skeletons";
 
 /** The dashboard menu. Only approved members get to see the pages inside. */
 export default function DashboardShell({
@@ -14,7 +15,7 @@ export default function DashboardShell({
   const { user, loading } = useAuth();
   const pathname = usePathname();
 
-  if (loading) return null;
+  if (loading) return <DashboardSkeleton pathname={pathname} />;
 
   if (user?.status !== "approved") {
     return (

@@ -8,10 +8,11 @@ import {
   Filters,
   LoadFailed,
   PageTitle,
-  Skeleton,
   textLink,
 } from "@/components/dashboard/ui";
+import { PeopleSkeleton } from "@/components/dashboard/skeletons";
 import { useAuth } from "@/hooks/useAuth";
+import { Loading } from "@/components/Bones";
 import { useLoad } from "@/hooks/useLoad";
 import { useFollow } from "@/hooks/useReaderActions";
 
@@ -113,7 +114,9 @@ export default function FollowersPage() {
           retry={reload}
         />
       ) : !lists ? (
-        <Skeleton rows={4} />
+        <Loading>
+          <PeopleSkeleton />
+        </Loading>
       ) : lists[tab].length === 0 ? (
         <p className="mt-6 max-w-prose text-gray-600">
           {tab === "followers" ? (

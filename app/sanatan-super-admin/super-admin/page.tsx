@@ -12,7 +12,8 @@ import {
   StatusBadge,
   count,
 } from "@/components/admin/ui";
-import { AdminsSkeleton, Loading } from "@/components/admin/skeletons";
+import { Loading } from "@/components/Bones";
+import { AdminsSkeleton } from "@/components/admin/skeletons";
 import {
   LoadFailed,
   PageTitle,

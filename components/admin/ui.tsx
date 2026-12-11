@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Search, X } from "lucide-react";
 import { controlClass } from "@/components/auth/Field";
-import { Loading } from "./skeletons";
+import { Loading } from "@/components/Bones";
 import {
   LoadFailed,
   quietButton,

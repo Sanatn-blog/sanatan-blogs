@@ -8,11 +8,16 @@ import NotificationText, {
 } from "@/components/dashboard/NotificationText";
 import {
   LoadFailed,
-  Skeleton,
   primaryButton,
   textLink,
 } from "@/components/dashboard/ui";
+import {
+  ArticleRowsSkeleton,
+  NotificationRowsSkeleton,
+  StatsSkeleton,
+} from "@/components/dashboard/skeletons";
 import { useAuth } from "@/hooks/useAuth";
+import { Loading } from "@/components/Bones";
 import { useLoad } from "@/hooks/useLoad";
 
 const RECENT = 5;
@@ -45,6 +50,7 @@ export default function DashboardPage() {
         </Link>
       </header>
 
+      {articles.loading && <StatsSkeleton />}
       {stats && stats.totalBlogs > 0 && (
         <dl className="mt-10 grid grid-cols-2 gap-8 sm:grid-cols-4">
           {[
@@ -75,7 +81,11 @@ export default function DashboardPage() {
               </Link>
             )}
           </div>
-          {articles.loading && <Skeleton rows={3} />}
+          {articles.loading && (
+            <Loading>
+              <ArticleRowsSkeleton rows={RECENT} className="mt-4" />
+            </Loading>
+          )}
           {articles.error && (
             <LoadFailed message={articles.error} retry={articles.reload} />
           )}
@@ -108,7 +118,11 @@ export default function DashboardPage() {
               </Link>
             )}
           </div>
-          {activity.loading && <Skeleton rows={3} />}
+          {activity.loading && (
+            <Loading>
+              <NotificationRowsSkeleton rows={RECENT} className="mt-4" />
+            </Loading>
+          )}
           {activity.error && (
             <LoadFailed message={activity.error} retry={activity.reload} />
           )}

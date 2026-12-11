@@ -8,9 +8,10 @@ import Pager from "@/components/dashboard/Pager";
 import {
   LoadFailed,
   PageTitle,
-  Skeleton,
   textLink,
 } from "@/components/dashboard/ui";
+import { CardsSkeleton } from "@/components/dashboard/skeletons";
+import { Loading } from "@/components/Bones";
 import { useLoad } from "@/hooks/useLoad";
 import { useBookmark } from "@/hooks/useReaderActions";
 import type { Article, ArticlePage } from "@/lib/articles";
@@ -49,7 +50,11 @@ export default function SavedArticlesPage() {
     <>
       <PageTitle title="Saved articles" />
 
-      {loading && <Skeleton rows={4} />}
+      {loading && (
+        <Loading>
+          <CardsSkeleton />
+        </Loading>
+      )}
       {error && <LoadFailed message={error} retry={reload} />}
       {data?.total === 0 && (
         <p className="mt-6 max-w-prose text-gray-600">

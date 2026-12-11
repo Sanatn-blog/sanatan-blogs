@@ -10,7 +10,8 @@ import {
   UserRound,
 } from "lucide-react";
 import DailyChart from "@/components/admin/DailyChart";
-import { Loading, OverviewSkeleton } from "@/components/admin/skeletons";
+import { Loading } from "@/components/Bones";
+import { OverviewSkeleton } from "@/components/admin/skeletons";
 import { Panel, StatusBadge, card, count } from "@/components/admin/ui";
 import {
   Filters,

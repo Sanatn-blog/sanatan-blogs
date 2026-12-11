@@ -11,7 +11,8 @@ import {
   Panel,
   StatusBadge,
 } from "@/components/admin/ui";
-import { Loading, ArticleSkeleton } from "@/components/admin/skeletons";
+import { Loading } from "@/components/Bones";
+import { ArticleSkeleton } from "@/components/admin/skeletons";
 import ArticleBody, {
   hasHindi,
   parseArticle,

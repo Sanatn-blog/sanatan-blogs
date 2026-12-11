@@ -10,11 +10,12 @@ import {
   Filters,
   LoadFailed,
   PageTitle,
-  Skeleton,
   primaryButton,
   secondaryButton,
   textLink,
 } from "@/components/dashboard/ui";
+import { ArticleRowsSkeleton } from "@/components/dashboard/skeletons";
+import { Loading } from "@/components/Bones";
 import { useLoad } from "@/hooks/useLoad";
 
 const statuses = [
@@ -91,7 +92,11 @@ export default function MyArticlesPage() {
         </form>
       </div>
 
-      {loading && <Skeleton rows={5} />}
+      {loading && (
+        <Loading>
+          <ArticleRowsSkeleton rows={6} />
+        </Loading>
+      )}
       {error && <LoadFailed message={error} retry={reload} />}
 
       {data && filtered && (
