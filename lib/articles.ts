@@ -1,3 +1,4 @@
+import { cache } from "react";
 import connectDB from "@/lib/mongodb";
 import {
   AUTHOR_FIELDS,
@@ -8,6 +9,7 @@ import {
 import { PUBLISHED, publishedBlogFilter } from "@/lib/blogLookup";
 import { readingTime } from "@/lib/articleRules";
 import { dateFormat } from "@/lib/dates";
+import { cachePublic } from "@/lib/publicCache";
 import Blog from "@/models/Blog";
 
 export interface Article {
@@ -33,6 +35,12 @@ export interface ArticleDetail extends Article {
   tags: string[];
   publishedAt: string;
   updatedAt: string;
+  slug: string | null;
+  seo: {
+    metaTitle?: string;
+    metaDescription?: string;
+    metaKeywords?: string[];
+  };
   /** Null if the account was deleted. */
   writer: Author | null;
 }
@@ -134,14 +142,13 @@ export async function getHomeData(): Promise<HomeData | null> {
   }
 }
 
-/** One page of the public listing, or null if the database is unreachable. */
-export async function getArticlePage({
+async function readArticlePage({
   search,
   category,
   author,
   sort,
   page,
-}: ArticleQuery): Promise<ArticlePage | null> {
+}: ArticleQuery): Promise<ArticlePage> {
   const filter = {
     ...PUBLISHED,
     ...(category && { category }),
@@ -149,30 +156,40 @@ export async function getArticlePage({
     ...(search && { $text: { $search: search } }),
   };
 
+  await connectDB();
+
+  const [blogs, total] = await Promise.all([
+    Blog.find(filter)
+      .populate("author", "name")
+      .select(CARD_FIELDS)
+      .sort(
+        sort === "popular"
+          ? { views: -1, publishedAt: -1 }
+          : { publishedAt: -1, createdAt: -1 },
+      )
+      .skip((page - 1) * PAGE_SIZE)
+      .limit(PAGE_SIZE)
+      .lean<LeanBlog[]>()
+      .exec(),
+    Blog.countDocuments(filter),
+  ]);
+
+  return {
+    articles: blogs.map(toArticle),
+    total,
+    totalPages: Math.ceil(total / PAGE_SIZE),
+  };
+}
+
+const cachedArticlePage = cachePublic("article-page", readArticlePage);
+
+/** One page of the public listing, or null if the database is unreachable. */
+export async function getArticlePage(
+  query: ArticleQuery,
+): Promise<ArticlePage | null> {
   try {
-    await connectDB();
-
-    const [blogs, total] = await Promise.all([
-      Blog.find(filter)
-        .populate("author", "name")
-        .select(CARD_FIELDS)
-        .sort(
-          sort === "popular"
-            ? { views: -1, publishedAt: -1 }
-            : { publishedAt: -1, createdAt: -1 },
-        )
-        .skip((page - 1) * PAGE_SIZE)
-        .limit(PAGE_SIZE)
-        .lean<LeanBlog[]>()
-        .exec(),
-      Blog.countDocuments(filter),
-    ]);
-
-    return {
-      articles: blogs.map(toArticle),
-      total,
-      totalPages: Math.ceil(total / PAGE_SIZE),
-    };
+    // Searches are free text, so few of them would ever be asked for twice.
+    return await (query.search ? readArticlePage : cachedArticlePage)(query);
   } catch (error) {
     console.error("Article list error:", error);
     return null;
@@ -192,18 +209,23 @@ interface LeanDetail extends Omit<LeanBlog, "author"> {
   content: string;
   tags?: string[];
   updatedAt: Date;
+  slug?: string;
+  seo?: ArticleDetail["seo"];
   author?: LeanAuthor | null;
 }
 
-/** A published article by id or slug, or null if there is none. */
-export async function getArticle(
+/**
+ * A published article by id or slug, or null if there is none. Cached for the
+ * request: the page and its metadata both need it.
+ */
+export const getArticle = cache(async (
   idOrSlug: string,
-): Promise<ArticleDetail | null> {
+): Promise<ArticleDetail | null> => {
   await connectDB();
 
   const blog = await Blog.findOne(publishedBlogFilter(safeDecode(idOrSlug)))
     .populate("author", AUTHOR_FIELDS)
-    .select(`${CARD_FIELDS} content tags updatedAt`)
+    .select(`${CARD_FIELDS} content tags updatedAt slug seo`)
     .lean<LeanDetail | null>();
   if (!blog) return null;
 
@@ -219,11 +241,13 @@ export async function getArticle(
     tags: blog.tags || [],
     publishedAt: (blog.publishedAt || blog.createdAt).toISOString(),
     updatedAt: blog.updatedAt.toISOString(),
+    slug: blog.slug || null,
+    seo: blog.seo || {},
     // The stored value is out of date for some articles edited in the past.
     readingTime: readingTime(content),
     writer: author ? toAuthor(author) : null,
   };
-}
+});
 
 /** Newest in the same category first, then the newest of everything else. */
 export async function getMoreArticles(
@@ -269,12 +293,16 @@ export async function getArticlesById(ids: unknown[]): Promise<Article[]> {
   });
 }
 
+const cachedCategories = cachePublic("categories", async () => {
+  await connectDB();
+  const categories: string[] = await Blog.distinct("category", PUBLISHED);
+  return categories.sort();
+});
+
 /** Only categories that have something published, so no filter is a dead end. */
 export async function getCategories(): Promise<string[]> {
   try {
-    await connectDB();
-    const categories: string[] = await Blog.distinct("category", PUBLISHED);
-    return categories.sort();
+    return await cachedCategories();
   } catch (error) {
     console.error("Category list error:", error);
     return [];

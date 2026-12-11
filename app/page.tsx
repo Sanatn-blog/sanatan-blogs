@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { tiro } from "@/lib/fonts";
 import { getHomeData } from "@/lib/articles";
+import { keepLastGoodPage } from "@/lib/publicCache";
 import HomePage from "./HomePage";
 
-// Force dynamic rendering for fresh content
-export const dynamic = "force-dynamic";
+// Served ready-made; edits show at once through refreshPublicPages.
+export const revalidate = 300;
 
 // Enhanced metadata for the homepage
 export const metadata: Metadata = {
@@ -58,11 +59,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default function Page() {
-  // Not awaited: the page streams its shell first and fills in the articles.
+export default async function Page() {
+  const data = await getHomeData();
+  if (!data) keepLastGoodPage("Homepage");
+
   return (
     <div className={tiro.variable}>
-      <HomePage data={getHomeData()} />
+      <HomePage data={data} />
     </div>
   );
 }

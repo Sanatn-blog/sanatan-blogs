@@ -7,6 +7,7 @@ import Comment from "@/models/Comment";
 import { readArticleInput, readSeoInput } from "@/lib/articleInput";
 import { articleProblems, readingTime } from "@/lib/articleRules";
 import { uniqueSlug } from "@/lib/uniqueSlug";
+import { refreshPublicPages } from "@/lib/publicCache";
 
 // Force dynamic rendering and disable caching for fresh blog data
 export const dynamic = "force-dynamic";
@@ -328,6 +329,7 @@ async function updateBlogHandler(
       },
       { new: true, runValidators: true },
     ).populate("author", "name avatar bio");
+    refreshPublicPages();
 
     return NextResponse.json({
       message: "Blog updated successfully",
@@ -371,6 +373,7 @@ async function deleteBlogHandler(
     }
 
     await Blog.findByIdAndDelete(id);
+    refreshPublicPages();
 
     return NextResponse.json({
       message: "Blog deleted successfully",

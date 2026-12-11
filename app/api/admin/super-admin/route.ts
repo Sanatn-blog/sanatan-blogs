@@ -4,6 +4,7 @@ import User from '@/models/User';
 import Blog from '@/models/Blog';
 import Comment from '@/models/Comment';
 import { requireAuth, AuthenticatedRequest } from '@/middleware/auth';
+import { refreshPublicPages } from '@/lib/publicCache';
 
 // GET - Get Super Admin dashboard data
 async function getSuperAdminDataHandler(request: AuthenticatedRequest) {
@@ -271,6 +272,7 @@ async function performBulkUserAction(data: { action: string; userIds: string[] }
     { _id: { $in: userIds } },
     updateData
   );
+  refreshPublicPages();
 
   console.log(`Bulk user action performed by Super Admin:`, action, result.modifiedCount, 'users');
 

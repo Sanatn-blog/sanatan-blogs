@@ -12,8 +12,6 @@ import { tiro } from "@/lib/fonts";
 
 export { metadata } from "./metadata";
 
-export const dynamic = "force-dynamic";
-
 const textLink =
   "font-semibold text-orange-700 underline-offset-4 hover:underline";
 

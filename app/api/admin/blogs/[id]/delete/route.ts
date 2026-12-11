@@ -3,6 +3,7 @@ import connectDB from '@/lib/mongodb';
 import Blog from '@/models/Blog';
 import User from '@/models/User';
 import { requireAuth, AuthenticatedRequest } from '@/middleware/auth';
+import { refreshPublicPages } from '@/lib/publicCache';
 
 async function deleteBlogHandler(request: AuthenticatedRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -42,6 +43,7 @@ async function deleteBlogHandler(request: AuthenticatedRequest, { params }: { pa
     }
 
     await Blog.findByIdAndDelete(blogId);
+    refreshPublicPages();
 
     console.log(`Blog deleted successfully by ${request.user?.role}`);
 

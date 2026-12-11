@@ -8,8 +8,6 @@ import { getArticlePage } from "@/lib/articles";
 import { getAuthor } from "@/lib/authors";
 import { tiro } from "@/lib/fonts";
 
-export const dynamic = "force-dynamic";
-
 interface PageProps {
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;

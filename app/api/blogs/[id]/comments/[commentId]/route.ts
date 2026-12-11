@@ -5,6 +5,7 @@ import Comment from '@/models/Comment';
 import Blog from '@/models/Blog';
 import { publishedBlogFilter } from '@/lib/blogLookup';
 import { requireAuth, AuthenticatedRequest } from '@/middleware/auth';
+import { refreshPublicPages } from '@/lib/publicCache';
 
 // DELETE - Delete a comment (only author or admin can delete)
 async function deleteCommentHandler(request: AuthenticatedRequest, { params }: { params: Promise<{ id: string; commentId: string }> }) {
@@ -82,6 +83,7 @@ async function deleteCommentHandler(request: AuthenticatedRequest, { params }: {
         }),
         Comment.deleteMany({ parentComment: commentId })
       ]);
+      refreshPublicPages();
     }
 
     return NextResponse.json(

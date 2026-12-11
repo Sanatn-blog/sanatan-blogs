@@ -5,6 +5,7 @@ import Blog from "@/models/Blog";
 import { readArticleInput, readSeoInput } from "@/lib/articleInput";
 import { articleProblems } from "@/lib/articleRules";
 import { uniqueSlug } from "@/lib/uniqueSlug";
+import { refreshPublicPages } from "@/lib/publicCache";
 
 // Force dynamic rendering and disable caching for fresh blog data
 export const dynamic = "force-dynamic";
@@ -200,6 +201,7 @@ async function createBlogHandler(request: AuthenticatedRequest) {
       ...(publishing && { isPublished: true, publishedAt: new Date() }),
     });
     await newBlog.save();
+    refreshPublicPages();
     await newBlog.populate("author", "name avatar bio");
 
     return NextResponse.json(

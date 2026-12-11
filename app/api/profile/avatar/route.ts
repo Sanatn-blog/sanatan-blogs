@@ -3,6 +3,7 @@ import connectDB from '@/lib/mongodb';
 import User from '@/models/User';
 import { requireAuth, AuthenticatedRequest } from '@/middleware/auth';
 import { uploadAvatar, deleteFromCloudinary } from '@/lib/cloudinary';
+import { refreshPublicPages } from '@/lib/publicCache';
 
 // POST - Upload profile avatar
 async function uploadAvatarHandler(request: AuthenticatedRequest) {
@@ -90,6 +91,7 @@ async function uploadAvatarHandler(request: AuthenticatedRequest) {
         { status: 404 }
       );
     }
+    refreshPublicPages();
 
     return NextResponse.json({
       message: 'Avatar updated successfully',

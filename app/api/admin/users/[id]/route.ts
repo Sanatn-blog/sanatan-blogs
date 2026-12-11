@@ -3,6 +3,7 @@ import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
 import Blog from "@/models/Blog";
 import { requireAuth, AuthenticatedRequest } from "@/middleware/auth";
+import { refreshPublicPages } from "@/lib/publicCache";
 
 // Force dynamic rendering and disable caching for fresh user details
 export const dynamic = "force-dynamic";
@@ -113,6 +114,7 @@ async function updateUserHandler(
     }).select(
       "-password -emailVerificationToken -resetPasswordToken -resetPasswordExpires -otp -otpExpiry",
     );
+    refreshPublicPages();
 
     console.log(
       `User updated by Super Admin:`,
@@ -182,6 +184,7 @@ async function deleteUserHandler(
     }
 
     await User.findByIdAndDelete(userId);
+    refreshPublicPages();
 
     console.log(`User deleted by Super Admin:`, user.email);
 
@@ -268,6 +271,7 @@ async function patchUserHandler(
     }).select(
       "-password -emailVerificationToken -resetPasswordToken -resetPasswordExpires -otp -otpExpiry",
     );
+    refreshPublicPages();
 
     console.log(
       `User updated by ${request.user?.role}:`,

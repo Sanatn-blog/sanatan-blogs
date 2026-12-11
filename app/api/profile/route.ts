@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
 import { requireAuth, AuthenticatedRequest } from "@/middleware/auth";
+import { refreshPublicPages } from "@/lib/publicCache";
 
 // Force dynamic rendering and disable caching for fresh profile data
 export const dynamic = "force-dynamic";
@@ -83,6 +84,7 @@ async function updateProfileHandler(request: AuthenticatedRequest) {
     if (!updatedUser) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
+    refreshPublicPages();
 
     return NextResponse.json({
       message: "Profile updated successfully",

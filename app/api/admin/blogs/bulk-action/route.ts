@@ -3,6 +3,7 @@ import connectDB from '@/lib/mongodb';
 import Blog from '@/models/Blog';
 import { articleProblems } from '@/lib/articleRules';
 import { requireAuth, AuthenticatedRequest } from '@/middleware/auth';
+import { refreshPublicPages } from '@/lib/publicCache';
 
 // Define the type for update data
 interface BlogUpdateData {
@@ -113,6 +114,7 @@ async function bulkActionHandler(request: AuthenticatedRequest) {
         const deleteResult = await Blog.deleteMany({
           _id: { $in: blogIds }
         });
+        refreshPublicPages();
         
         console.log(`Bulk delete completed by ${request.user?.role}:`, deleteResult.deletedCount, 'blogs');
         
@@ -133,6 +135,7 @@ async function bulkActionHandler(request: AuthenticatedRequest) {
       { _id: { $in: blogIds } },
       updateData
     );
+    refreshPublicPages();
 
     console.log(`Bulk action completed by ${request.user?.role}:`, action, updateResult.modifiedCount, 'blogs');
 
