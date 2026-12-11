@@ -17,6 +17,10 @@ interface SubscriptionStats {
   total: number;
 }
 
+const authHeader = () => ({
+  Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
+});
+
 export default function SubscriptionsPage() {
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [stats, setStats] = useState<SubscriptionStats>({ active: 0, unsubscribed: 0, total: 0 });
@@ -36,7 +40,9 @@ export default function SubscriptionsPage() {
         ...(statusFilter && { status: statusFilter })
       });
 
-      const response = await fetch(`/api/admin/subscriptions?${params}`);
+      const response = await fetch(`/api/admin/subscriptions?${params}`, {
+        headers: authHeader(),
+      });
       const data = await response.json();
 
       if (response.ok) {
@@ -62,7 +68,8 @@ export default function SubscriptionsPage() {
 
     try {
       const response = await fetch(`/api/admin/subscriptions?email=${encodeURIComponent(email)}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: authHeader(),
       });
 
       if (response.ok) {

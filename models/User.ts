@@ -44,6 +44,10 @@ export interface IUser extends Document {
   isTemporary?: boolean;
   otp?: string;
   otpExpiry?: Date;
+  otpAttempts?: number;
+  otpSentAt?: Date;
+  otpSends?: number;
+  otpWindowStart?: Date;
   googleId?: string;
   facebookId?: string;
   instagramId?: string;
@@ -164,8 +168,14 @@ const UserSchema = new Schema<IUser>({
     type: Boolean,
     default: false
   },
-  otp: String,
-  otpExpiry: Date,
+  // One-time code state, managed by lib/otp.ts. `otp` is a hash, not the code.
+  // Hidden from every query that does not ask for it.
+  otp: { type: String, select: false },
+  otpExpiry: { type: Date, select: false },
+  otpAttempts: { type: Number, select: false },
+  otpSentAt: { type: Date, select: false },
+  otpSends: { type: Number, select: false },
+  otpWindowStart: { type: Date, select: false },
   googleId: String,
   facebookId: String,
   instagramId: String,
@@ -210,6 +220,12 @@ UserSchema.methods.toJSON = function() {
   delete userObject.emailVerificationToken;
   delete userObject.resetPasswordToken;
   delete userObject.resetPasswordExpires;
+  delete userObject.otp;
+  delete userObject.otpExpiry;
+  delete userObject.otpAttempts;
+  delete userObject.otpSentAt;
+  delete userObject.otpSends;
+  delete userObject.otpWindowStart;
   return userObject;
 };
 

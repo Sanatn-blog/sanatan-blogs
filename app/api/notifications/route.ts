@@ -65,6 +65,11 @@ export async function GET(request: NextRequest) {
 
     // Filter and enhance notifications
     const enhancedNotifications = notifications.map((notification: any) => {
+      // Older follow notifications were saved with a link that has no page.
+      if (notification.link?.startsWith("/profile/")) {
+        notification.link = notification.link.replace("/profile/", "/authors/");
+      }
+
       // Check if blog exists and is published
       if (notification.blog) {
         const blogAvailable =
@@ -75,6 +80,14 @@ export async function GET(request: NextRequest) {
           ...notification,
           blogAvailable,
         };
+      }
+      // About an article that has been deleted since. Older replies were saved
+      // without their article, so for those there is no telling.
+      if (
+        notification.link?.startsWith("/blogs/") &&
+        notification.type !== "reply"
+      ) {
+        return { ...notification, blogAvailable: false };
       }
       return notification;
     });

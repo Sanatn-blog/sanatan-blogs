@@ -30,6 +30,10 @@ interface Pagination {
   pages: number;
 }
 
+const authHeader = () => ({
+  Authorization: `Bearer ${localStorage.getItem('accessToken')}`,
+});
+
 export default function ContactsPage() {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [pagination, setPagination] = useState<Pagination | null>(null);
@@ -49,7 +53,9 @@ export default function ContactsPage() {
       if (status) params.append('status', status);
       if (search) params.append('search', search);
 
-      const response = await fetch(`/api/contact?${params}`);
+      const response = await fetch(`/api/contact?${params}`, {
+        headers: authHeader(),
+      });
       const data = await response.json();
 
       if (response.ok) {
@@ -75,6 +81,7 @@ export default function ContactsPage() {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeader(),
         },
         body: JSON.stringify({ status: newStatus }),
       });
@@ -100,6 +107,7 @@ export default function ContactsPage() {
     try {
       const response = await fetch(`/api/contact/${contactId}`, {
         method: 'DELETE',
+        headers: authHeader(),
       });
 
       if (response.ok) {

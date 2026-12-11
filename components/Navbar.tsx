@@ -37,10 +37,15 @@ interface User {
 
 interface NavbarProps {
   user: User | null;
+  authPending?: boolean;
   onLogout?: () => void;
 }
 
-export default function Navbar({ user, onLogout }: NavbarProps) {
+export default function Navbar({
+  user,
+  authPending = false,
+  onLogout,
+}: NavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -248,10 +253,10 @@ export default function Navbar({ user, onLogout }: NavbarProps) {
               <div className="w-9 h-9 sm:w-10 sm:h-10 bg-orange-600 rounded-lg flex items-center justify-center">
                 <BookOpen className="h-4 w-4 sm:h-5 sm:w-5 text-white" />
               </div>
-              <div className="hidden sm:block">
-                <h1 className="text-lg sm:text-xl font-bold text-gray-900">
+              <div>
+                <span className="block text-lg sm:text-xl font-bold text-gray-900">
                   सनातन Blogs
-                </h1>
+                </span>
                 <p className="text-xs text-gray-600 -mt-1">Spiritual Wisdom</p>
               </div>
             </Link>
@@ -284,10 +289,10 @@ export default function Navbar({ user, onLogout }: NavbarProps) {
             {/* Donate Button */}
             <Link
               href="/donate"
-              className="hidden sm:flex items-center space-x-2 bg-red-500 hover:bg-red-600 text-white px-3 sm:px-4 py-2 rounded-lg font-medium text-sm transition-colors"
+              className="hidden sm:flex items-center space-x-2 border border-gray-300 text-gray-700 hover:border-red-500 hover:text-red-600 px-3 sm:px-4 py-2 rounded-lg font-medium text-sm transition-colors"
             >
-              <Heart className="h-4 w-4" />
-              <span className="hidden md:inline">Donate</span>
+              <Heart className="h-4 w-4 text-red-500" />
+              <span>Donate</span>
             </Link>
 
             {/* User Section */}
@@ -579,9 +584,9 @@ export default function Navbar({ user, onLogout }: NavbarProps) {
                             <User className="h-4 w-4 text-gray-600" />
                           </div>
                           <div>
-                            <p className="font-medium">Profile</p>
+                            <p className="font-medium">Dashboard</p>
                             <p className="text-xs text-gray-500">
-                              Manage your account
+                              Articles, activity and settings
                             </p>
                           </div>
                         </Link>
@@ -716,7 +721,11 @@ export default function Navbar({ user, onLogout }: NavbarProps) {
                 </div>
               </>
             ) : (
-              <div className="hidden sm:flex items-center space-x-2 sm:space-x-3">
+              <div
+                className={`hidden sm:flex items-center space-x-2 sm:space-x-3 ${
+                  authPending ? "invisible" : ""
+                }`}
+              >
                 <Link
                   href="/login"
                   className="px-3 sm:px-4 py-2 text-gray-700 hover:text-orange-600 font-medium text-sm transition-colors"
@@ -737,6 +746,7 @@ export default function Navbar({ user, onLogout }: NavbarProps) {
               onClick={() => setIsOpen(!isOpen)}
               className="lg:hidden p-2 rounded-lg hover:bg-gray-100 text-gray-700 transition-colors"
               aria-label="Toggle mobile menu"
+              aria-expanded={isOpen}
             >
               {isOpen ? (
                 <X className="h-5 w-5" />
@@ -752,7 +762,7 @@ export default function Navbar({ user, onLogout }: NavbarProps) {
           className={`lg:hidden transition-all duration-200 ${
             isOpen
               ? "max-h-screen opacity-100"
-              : "max-h-0 opacity-0 overflow-hidden"
+              : "invisible max-h-0 opacity-0 overflow-hidden"
           }`}
         >
           <div className="py-3 border-t border-gray-200">
@@ -774,7 +784,7 @@ export default function Navbar({ user, onLogout }: NavbarProps) {
               })}
 
               {/* Mobile Login/Signup for non-logged in users */}
-              {!user && (
+              {!user && !authPending && (
                 <div className="pt-3 space-y-2 border-t border-gray-200">
                   <Link
                     href="/login"

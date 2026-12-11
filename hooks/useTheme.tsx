@@ -53,17 +53,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setThemeState(current => current === 'light' ? 'dark' : 'light');
   };
 
-  // Prevent hydration mismatch by not rendering theme-dependent content until mounted
-  if (!mounted) {
-    return (
-      <ThemeContext.Provider value={{ theme: 'light', toggleTheme, setTheme, mounted: false }}>
-        <div className="light">
-          {children}
-        </div>
-      </ThemeContext.Provider>
-    );
-  }
-
+  // The same elements before and after mounting: wrapping the children only at
+  // first would make React throw the whole page away and build it twice.
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme, setTheme, mounted }}>
       {children}

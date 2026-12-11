@@ -3,6 +3,7 @@ import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
 import { rateLimit } from "@/middleware/auth";
 import { sendEmail, generateEmailVerificationEmail } from "@/lib/email";
+import { createFirstCode } from "@/lib/otp";
 
 async function registerHandler(request: NextRequest) {
   try {
@@ -111,10 +112,6 @@ async function registerHandler(request: NextRequest) {
       }
     }
 
-    // Generate 6-digit OTP for email verification
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
-
     // Create new user with pending status and email verification required
     const newUser = new User({
       name: name.trim(),
@@ -127,10 +124,14 @@ async function registerHandler(request: NextRequest) {
       status: "pending", // Always pending until email verification
       authProvider: "email",
       emailVerified: false,
-      otp: otp,
-      otpExpiry: otpExpiry,
       isActive: false, // Not active until email verification
     });
+
+    const { code: otp, fields } = createFirstCode(
+      newUser._id.toString(),
+      "verify-email",
+    );
+    newUser.set(fields);
 
     await newUser.save();
 

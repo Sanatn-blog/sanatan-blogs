@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import User from '@/models/User';
 import { sendEmail, generateEmailVerificationEmail } from '@/lib/email';
+import { issueCode } from '@/lib/otp';
 
 export async function POST(request: NextRequest) {
   try {
@@ -10,7 +11,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { email } = body;
 
-    if (!email) {
+    if (!email || typeof email !== 'string') {
       return NextResponse.json(
         { message: 'Email is required' },
         { status: 400 }
@@ -44,14 +45,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Generate new 6-digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    const otpExpiry = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+    const otp = await issueCode(user._id.toString(), 'verify-email');
 
-    // Update user with new OTP
-    user.otp = otp;
-    user.otpExpiry = otpExpiry;
-    await user.save();
+    if (!otp) {
+      return NextResponse.json(
+        { message: 'Too many codes requested. Wait a minute and try again. You can get up to 10 codes a day.' },
+        { status: 429 }
+      );
+    }
 
     // Send new verification email
     const emailContent = generateEmailVerificationEmail(email, otp, user.name);

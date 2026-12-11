@@ -4,6 +4,7 @@ import Blog from "@/models/Blog";
 import User from "@/models/User";
 import mongoose from "mongoose";
 import { SITE_URL } from "@/lib/siteUrl";
+import { PUBLISHED } from "@/lib/blogLookup";
 
 interface BlogData {
   _id: string;
@@ -26,10 +27,7 @@ export async function GET() {
     await connectDB();
 
     // Fetch published blogs directly from database
-    const blogsQuery = await Blog.find({
-      status: "published",
-      isPublished: true,
-    })
+    const blogsQuery = await Blog.find(PUBLISHED)
       .select("_id slug updatedAt publishedAt")
       .sort({ publishedAt: -1 })
       .limit(1000)
@@ -44,9 +42,9 @@ export async function GET() {
         : undefined,
     }));
 
-    // Fetch authors directly from database
+    // Anyone with a published article, the same people /authors lists
     const authorsQuery = await User.find({
-      role: { $in: ["author", "admin"] },
+      _id: { $in: await Blog.distinct("author", PUBLISHED) },
       status: "approved",
     })
       .select("_id name updatedAt")

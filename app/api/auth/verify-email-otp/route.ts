@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import User from '@/models/User';
+import { checkCode, clearedCode, CODE_REJECTED } from '@/lib/otp';
 import { generateSecureAccessToken, generateRefreshToken } from '@/lib/jwt';
 
 export async function POST(request: NextRequest) {
@@ -10,7 +11,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { email, otp } = body;
 
-    if (!email || !otp) {
+    if (!email || !otp || typeof email !== 'string' || typeof otp !== 'string') {
       return NextResponse.json(
         { message: 'Email and OTP are required' },
         { status: 400 }
@@ -44,17 +45,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if OTP is valid and not expired
-    if (!user.otp || user.otp !== otp) {
+    const usedCode = await checkCode(user._id.toString(), 'verify-email', otp);
+    if (!usedCode) {
       return NextResponse.json(
-        { message: 'Invalid OTP' },
-        { status: 400 }
-      );
-    }
-
-    if (!user.otpExpiry || user.otpExpiry < new Date()) {
-      return NextResponse.json(
-        { message: 'OTP has expired' },
+        { message: CODE_REJECTED, field: 'otp' },
         { status: 400 }
       );
     }
@@ -64,13 +58,12 @@ export async function POST(request: NextRequest) {
     user.isActive = true;
     user.isVerified = true;
     user.verifiedAt = new Date();
-    user.otp = undefined;
-    user.otpExpiry = undefined;
     
     // Set status to approved for verified users
     user.status = 'approved';
     
     await user.save();
+    await User.updateOne({ _id: user._id, otp: usedCode }, { $unset: clearedCode });
 
     // Generate JWT tokens
     const accessToken = generateSecureAccessToken(user._id.toString(), user.password || '');

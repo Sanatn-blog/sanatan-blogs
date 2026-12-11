@@ -2,6 +2,9 @@ import mongoose from "mongoose";
 import type { FilterQuery } from "mongoose";
 import type { IBlog } from "@/models/Blog";
 
+/** Matches articles the public may see. */
+export const PUBLISHED = { status: "published", isPublished: true };
+
 /**
  * Build the `$or` branches that resolve a blog from a URL segment which may be
  * either an ObjectId or a slug.
@@ -31,7 +34,6 @@ export function blogIdOrSlugBranches(
 export function publishedBlogFilter(idOrSlug: string): FilterQuery<IBlog> {
   return {
     $or: blogIdOrSlugBranches(idOrSlug),
-    status: "published",
-    isPublished: true,
+    ...PUBLISHED,
   };
 }

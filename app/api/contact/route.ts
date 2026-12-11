@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Contact from "@/models/Contact";
+import { requireAdmin } from "@/middleware/auth";
 
 // Force dynamic rendering for contact queries
 export const dynamic = "force-dynamic";
@@ -110,7 +111,7 @@ export async function POST(request: NextRequest) {
 }
 
 // GET endpoint to retrieve contact submissions (admin only)
-export async function GET(request: NextRequest) {
+async function getContactsHandler(request: NextRequest) {
   try {
     // Connect to MongoDB
     await connectDB();
@@ -160,3 +161,5 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
+export const GET = requireAdmin(getContactsHandler);

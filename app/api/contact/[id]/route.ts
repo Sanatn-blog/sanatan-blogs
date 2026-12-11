@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Contact from '@/models/Contact';
+import { requireAdmin } from '@/middleware/auth';
 
 // PATCH - Update contact status
-export async function PATCH(
+async function updateContactHandler(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -49,7 +50,7 @@ export async function PATCH(
 }
 
 // DELETE - Delete contact
-export async function DELETE(
+async function deleteContactHandler(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -83,7 +84,7 @@ export async function DELETE(
 }
 
 // GET - Get single contact
-export async function GET(
+async function getContactHandler(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -112,4 +113,8 @@ export async function GET(
       { status: 500 }
     );
   }
-} 
+}
+
+export const GET = requireAdmin(getContactHandler);
+export const PATCH = requireAdmin(updateContactHandler);
+export const DELETE = requireAdmin(deleteContactHandler);

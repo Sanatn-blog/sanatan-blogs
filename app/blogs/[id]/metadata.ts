@@ -27,7 +27,7 @@ interface BlogMetaSource {
 }
 
 const NOT_FOUND: Metadata = {
-  title: "Blog Not Found | Sanatan Blogs",
+  title: "Blog Not Found",
   description: "The requested blog post could not be found.",
   robots: {
     index: false,

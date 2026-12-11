@@ -116,7 +116,7 @@ export async function createFollowNotification(
       type: "follow",
       title: "New Follower",
       message: `${follower.name} started following you`,
-      link: `/profile/${follower._id}`,
+      link: `/authors/${follower._id}`,
     });
   } catch (error) {
     console.error("Error creating follow notification:", error);
@@ -191,6 +191,7 @@ export async function createReplyNotification(
       title: "New Reply",
       message: `${replyAuthor.name} replied to your comment`,
       link: `/blogs/${comment.blog._id}#comment-${commentId}`,
+      blogId: comment.blog._id.toString(),
       commentId: comment._id.toString(),
     });
   } catch (error) {

@@ -28,6 +28,7 @@ async function getMyBlogsHandler(request: AuthenticatedRequest) {
     const page = parseInt(searchParams.get("page") || "1");
     const limit = parseInt(searchParams.get("limit") || "10");
     const status = searchParams.get("status");
+    const search = (searchParams.get("search") || "").trim().slice(0, 100);
 
     if (!request.user?._id) {
       return NextResponse.json(
@@ -48,6 +49,14 @@ async function getMyBlogsHandler(request: AuthenticatedRequest) {
 
     if (status && status !== "all") {
       query.status = status;
+    }
+
+    if (search) {
+      const pattern = {
+        $regex: search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        $options: "i",
+      };
+      query.$or = [{ title: pattern }, { tags: pattern }];
     }
 
     // Calculate pagination
