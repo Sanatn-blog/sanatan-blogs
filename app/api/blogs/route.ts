@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import { requireAuth, AuthenticatedRequest } from "@/middleware/auth";
 import Blog from "@/models/Blog";
-import User from "@/models/User";
-import { generateSlug } from "@/lib/slug";
+import { readArticleInput, readSeoInput } from "@/lib/articleInput";
+import { articleProblems } from "@/lib/articleRules";
+import { uniqueSlug } from "@/lib/uniqueSlug";
 
 // Force dynamic rendering and disable caching for fresh blog data
 export const dynamic = "force-dynamic";
@@ -176,160 +177,42 @@ async function getBlogsHandler(request: Request) {
   }
 }
 
-// POST - Create new blog (authenticated users only)
+// POST - Create new blog (approved members only)
 async function createBlogHandler(request: AuthenticatedRequest) {
   try {
-    console.log("Creating blog...");
     await connectDB();
-    console.log("Database connected");
 
     const body = await request.json();
-    console.log("Request body:", body);
+    const publishing = body.status === "published";
+    const article = readArticleInput(body);
 
-    const {
-      title,
-      excerpt,
-      content,
-      category,
-      tags,
-      featuredImage,
-      status = "draft",
-      seo,
-    } = body;
-
-    // Basic validation
-    if (!title || !excerpt || !content || !category) {
-      return NextResponse.json(
-        { error: "Title, excerpt, content, and category are required" },
-        { status: 400 },
-      );
+    const [problem] = Object.values(articleProblems(article, publishing));
+    if (problem) {
+      return NextResponse.json({ error: problem }, { status: 400 });
     }
 
-    // Verify user exists and is approved
-    console.log("User ID:", request.user?._id);
-    const user = await User.findById(request.user?._id);
-    console.log("User found:", user ? "Yes" : "No", "Status:", user?.status);
-
-    if (!user || user.status !== "approved") {
-      return NextResponse.json(
-        { error: "User not found or not approved" },
-        { status: 403 },
-      );
-    }
-
-    // Generate slug from title
-    const baseSlug = generateSlug(title);
-
-    // Ensure slug is unique
-    let slug = baseSlug;
-    let counter = 1;
-    while (await Blog.findOne({ slug })) {
-      slug = `${baseSlug}-${counter}`;
-      counter++;
-    }
-
-    // Transform SEO data to match model structure
-    const transformedSeo = seo
-      ? {
-          metaTitle: seo.title
-            ? seo.title.substring(0, 60) // Truncate to 60 characters max
-            : title.substring(0, 60), // Use blog title as fallback
-          metaDescription: seo.description
-            ? seo.description.substring(0, 160) // Truncate to 160 characters max
-            : excerpt.substring(0, 160), // Use excerpt as fallback
-          metaKeywords: seo.keywords
-            ? seo.keywords.split(",").map((k: string) => k.trim().toLowerCase())
-            : [],
-        }
-      : {
-          // If no SEO data provided, use blog title and excerpt
-          metaTitle: title.substring(0, 60),
-          metaDescription: excerpt.substring(0, 160),
-          metaKeywords: [],
-        };
-
-    // Create new blog
     const newBlog = new Blog({
-      title: title.trim(),
-      slug,
-      excerpt: excerpt.trim(),
-      content: content.trim(),
+      ...article,
+      slug: await uniqueSlug(article.title || ""),
       author: request.user?._id,
-      category,
-      tags: Array.isArray(tags)
-        ? tags.map((tag: string) => tag.trim().toLowerCase())
-        : [],
-      featuredImage,
-      status,
-      seo: transformedSeo,
+      status: publishing ? "published" : "draft",
+      seo: readSeoInput(body.seo, article),
+      ...(publishing && { isPublished: true, publishedAt: new Date() }),
     });
-
-    // If status is published, set publication date
-    if (status === "published") {
-      newBlog.publishedAt = new Date();
-      newBlog.isPublished = true;
-    }
-
-    console.log("Saving blog...");
     await newBlog.save();
-    console.log("Blog saved successfully");
+    await newBlog.populate("author", "name avatar bio");
 
-    // Populate author information for response
-    await newBlog.populate("author", "name avatar bio email");
-
-    const response = {
-      message: "Blog created successfully",
-      blog: newBlog,
-    };
-
-    console.log("Sending response:", response);
-    return NextResponse.json(response, { status: 201 });
+    return NextResponse.json(
+      { message: "Blog created successfully", blog: newBlog },
+      { status: 201 },
+    );
   } catch (error) {
     console.error("Create blog error:", error);
-
-    // Handle mongoose validation errors
-    if (error instanceof Error && error.name === "ValidationError") {
-      const errorResponse = {
-        error: "Validation failed",
-        details: error.message,
-      };
-      console.log("Sending validation error response:", errorResponse);
-      return NextResponse.json(errorResponse, { status: 400 });
-    }
-
-    // Handle duplicate key errors
-    if (
-      error instanceof Error &&
-      error.name === "MongoServerError" &&
-      (error as { code?: number }).code === 11000
-    ) {
-      const errorResponse = { error: "Blog with this title already exists" };
-      console.log("Sending duplicate key error response:", errorResponse);
-      return NextResponse.json(errorResponse, { status: 409 });
-    }
-
-    // Handle database connection errors
-    if (error instanceof Error && error.message.includes("ECONNREFUSED")) {
-      const errorResponse = { error: "Database connection failed" };
-      console.log("Sending database connection error response:", errorResponse);
-      return NextResponse.json(errorResponse, { status: 500 });
-    }
-
-    const errorResponse = {
-      error: "Failed to create blog",
-      details: error instanceof Error ? error.message : "Unknown error",
-      stack:
-        process.env.NODE_ENV === "development"
-          ? error instanceof Error
-            ? error.stack
-            : undefined
-          : undefined,
-    };
-    console.log("Sending error response:", errorResponse);
-    return NextResponse.json(errorResponse, { status: 500 });
+    return NextResponse.json(
+      { error: "The article could not be saved. Please try again." },
+      { status: 500 },
+    );
   }
 }
 
-// Export handlers with appropriate middleware
-export const GET = getBlogsHandler;
 export const POST = requireAuth(createBlogHandler);

@@ -1,4 +1,5 @@
 import mongoose, { Document, Schema } from 'mongoose';
+import { CATEGORIES, LIMITS, readingTime } from '@/lib/articleRules';
 import { generateSlug } from '@/lib/slug';
 
 export interface IBlog extends Document {
@@ -9,7 +10,8 @@ export interface IBlog extends Document {
   content: string;
   featuredImage?: string;
   author: mongoose.Types.ObjectId;
-  category: string;
+  /** Null on a draft that has none yet. */
+  category?: string | null;
   tags: string[];
   status: 'draft' | 'published' | 'archived' | 'banned';
   isPublished: boolean;
@@ -33,7 +35,7 @@ const BlogSchema = new Schema<IBlog>({
     required: [true, 'Title is required'],
     trim: true,
     minLength: [3, 'Title must be at least 3 characters'],
-    maxLength: [200, 'Title cannot exceed 200 characters']
+    maxLength: [LIMITS.title, `Title cannot exceed ${LIMITS.title} characters`]
   },
   slug: {
     type: String,
@@ -48,17 +50,17 @@ const BlogSchema = new Schema<IBlog>({
       'Slug can only contain letters, numbers, and hyphens'
     ]
   },
+  // A draft may be unfinished. What publishing asks for is in
+  // lib/articleRules.ts, and every route that publishes checks it.
   excerpt: {
     type: String,
-    required: [true, 'Excerpt is required'],
+    default: '',
     trim: true,
-    minLength: [10, 'Excerpt must be at least 10 characters'],
-    maxLength: [300, 'Excerpt cannot exceed 300 characters']
+    maxLength: [LIMITS.excerpt, `Excerpt cannot exceed ${LIMITS.excerpt} characters`]
   },
   content: {
     type: String,
-    required: [true, 'Content is required'],
-    minLength: [50, 'Content must be at least 50 characters']
+    default: ''
   },
   featuredImage: {
     type: String,
@@ -71,22 +73,9 @@ const BlogSchema = new Schema<IBlog>({
   },
   category: {
     type: String,
-    required: [true, 'Category is required'],
+    default: null,
     trim: true,
-    enum: [
-      'Technology',
-      'Spirituality',
-      'Culture',
-      'Philosophy',
-      'Health',
-      'Education',
-      'Lifestyle',
-      'Art',
-      'Science',
-      'Politics',
-      'Environment',
-      'Other'
-    ]
+    enum: [...CATEGORIES, null]
   },
   tags: {
     type: [String],
@@ -123,11 +112,11 @@ const BlogSchema = new Schema<IBlog>({
   seo: {
     metaTitle: {
       type: String,
-      maxLength: [60, 'Meta title cannot exceed 60 characters']
+      maxLength: [LIMITS.seoTitle, `Meta title cannot exceed ${LIMITS.seoTitle} characters`]
     },
     metaDescription: {
       type: String,
-      maxLength: [160, 'Meta description cannot exceed 160 characters']
+      maxLength: [LIMITS.seoDescription, `Meta description cannot exceed ${LIMITS.seoDescription} characters`]
     },
     metaKeywords: {
       type: [String],
@@ -179,9 +168,7 @@ BlogSchema.index({
 // Calculate reading time before saving
 BlogSchema.pre('save', function(next) {
   if (this.isModified('content')) {
-    const wordsPerMinute = 200;
-    const wordCount = this.content.split(/\s+/).length;
-    this.readingTime = Math.ceil(wordCount / wordsPerMinute);
+    this.readingTime = readingTime(this.content);
   }
   
   // Set published date if status changes to published

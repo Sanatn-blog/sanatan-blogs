@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Field, { controlClass } from "@/components/auth/Field";
+import Field from "@/components/auth/Field";
+import TextArea from "@/components/TextArea";
 import { useAuth } from "@/hooks/useAuth";
 import { callApi } from "@/lib/callApi";
 import { SOCIAL_LINKS, socialUrl } from "@/lib/socialLinks";
@@ -16,55 +17,6 @@ export interface Profile {
   expertise?: string[];
   achievements?: string[];
   socialLinks?: Record<string, string | undefined>;
-}
-
-interface TextAreaProps {
-  id: string;
-  label: string;
-  value: string;
-  rows: number;
-  maxLength?: number;
-  hint?: string;
-  error?: string;
-  onChange: (value: string) => void;
-}
-
-function TextArea({
-  id,
-  label,
-  hint,
-  error,
-  onChange,
-  ...input
-}: TextAreaProps) {
-  const note = error || hint;
-  return (
-    <div>
-      <label
-        htmlFor={id}
-        className="mb-1.5 block text-sm font-medium text-gray-900"
-      >
-        {label}
-      </label>
-      <textarea
-        {...input}
-        id={id}
-        onChange={(event) => onChange(event.target.value)}
-        aria-invalid={!!error}
-        aria-describedby={note ? `${id}-note` : undefined}
-        className={`${controlClass(!!error)} block resize-y py-3 text-base`}
-      />
-      {note && (
-        <p
-          id={`${id}-note`}
-          role={error ? "alert" : undefined}
-          className={`mt-1.5 text-sm ${error ? "text-red-700" : "text-gray-600"}`}
-        >
-          {note}
-        </p>
-      )}
-    </div>
-  );
 }
 
 const lines = (text: string) => [

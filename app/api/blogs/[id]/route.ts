@@ -4,8 +4,9 @@ import { requireAuth, AuthenticatedRequest } from "@/middleware/auth";
 import Blog from "@/models/Blog";
 import User from "@/models/User";
 import Comment from "@/models/Comment";
-import { generateSlug } from "@/lib/slug";
-import { readingTime } from "@/lib/articles";
+import { readArticleInput, readSeoInput } from "@/lib/articleInput";
+import { articleProblems, readingTime } from "@/lib/articleRules";
+import { uniqueSlug } from "@/lib/uniqueSlug";
 
 // Force dynamic rendering and disable caching for fresh blog data
 export const dynamic = "force-dynamic";
@@ -115,11 +116,17 @@ async function getBlogHandler(
       }
     }
 
+    // Admins edit articles of others, drafts included.
+    if (isAuthenticated && isValidObjectId) {
+      const admin = await User.exists({
+        _id: userId,
+        status: "approved",
+        role: { $in: ["admin", "super_admin"] },
+      });
+      if (admin) query = { _id: id };
+    }
+
     // Find blog by ID or slug
-    console.log(
-      "Searching for blog with query:",
-      JSON.stringify(query, null, 2),
-    );
     const blog = await Blog.findOne(query)
       .populate("author", "name avatar bio socialLinks")
       .populate("likes", "_id")
@@ -127,8 +134,6 @@ async function getBlogHandler(
         "title excerpt content featuredImage author category tags status isPublished publishedAt views likes readingTime seo createdAt updatedAt",
       )
       .lean<LeanBlog>();
-
-    console.log("Blog found:", !!blog);
 
     // Get author with follower/following counts
     if (blog?.author) {
@@ -280,85 +285,49 @@ async function updateBlogHandler(
       );
     }
 
-    // Update fields
-    const allowedFields = [
-      "title",
-      "excerpt",
-      "content",
-      "category",
-      "tags",
-      "featuredImage",
-      "status",
-      "seo",
-    ];
+    const input = readArticleInput(body);
+    const article = {
+      title: input.title ?? existingBlog.title,
+      excerpt: input.excerpt ?? existingBlog.excerpt,
+      content: input.content ?? existingBlog.content,
+      category:
+        input.category !== undefined ? input.category : existingBlog.category,
+    };
 
-    const updateData: Record<string, unknown> = {};
-    allowedFields.forEach((field) => {
-      if (body[field] !== undefined) {
-        // Transform SEO data if present
-        if (field === "seo" && body[field]) {
-          const seo = body[field];
-          updateData[field] = {
-            metaTitle: seo.title
-              ? seo.title.substring(0, 60) // Truncate to 60 characters max
-              : body.title
-                ? body.title.substring(0, 60)
-                : existingBlog.title.substring(0, 60),
-            metaDescription: seo.description
-              ? seo.description.substring(0, 160) // Truncate to 160 characters max
-              : body.excerpt
-                ? body.excerpt.substring(0, 160)
-                : existingBlog.excerpt.substring(0, 160),
-            metaKeywords: seo.keywords
-              ? typeof seo.keywords === "string"
-                ? seo.keywords
-                    .split(",")
-                    .map((k: string) => k.trim().toLowerCase())
-                : seo.keywords
-              : [],
-          };
-        } else {
-          updateData[field] = body[field];
-        }
-      }
-    });
+    // Only a super admin can put a banned article back.
+    const locked =
+      existingBlog.status === "banned" && request.user?.role !== "super_admin";
+    const status =
+      !locked && ["draft", "published", "archived"].includes(body.status)
+        ? body.status
+        : existingBlog.status;
 
-    // findByIdAndUpdate skips the pre-save hook that works this out.
-    if (typeof updateData.content === "string") {
-      updateData.readingTime = readingTime(updateData.content);
+    const [problem] = Object.values(
+      articleProblems(article, status === "published"),
+    );
+    if (problem) {
+      return NextResponse.json({ error: problem }, { status: 400 });
     }
 
-    // Update slug if title changed
-    if (body.title && body.title !== existingBlog.title) {
-      const baseSlug = generateSlug(body.title);
-
-      // Ensure slug is unique
-      let slug = baseSlug;
-      let counter = 1;
-      while (await Blog.findOne({ slug, _id: { $ne: id } })) {
-        slug = `${baseSlug}-${counter}`;
-        counter++;
-      }
-      updateData.slug = slug;
-    }
-
-    // If publishing for first time, set publication date
-    if (body.status === "published" && existingBlog.status !== "published") {
-      updateData.publishedAt = new Date();
-      updateData.isPublished = true;
-    }
-
-    // If unpublishing, remove publication date
-    if (body.status !== "published") {
-      updateData.isPublished = false;
-    }
-
-    updateData.updatedAt = new Date();
-
-    const updatedBlog = await Blog.findByIdAndUpdate(id, updateData, {
-      new: true,
-      runValidators: true,
-    }).populate("author", "name avatar bio email");
+    const updatedBlog = await Blog.findByIdAndUpdate(
+      id,
+      {
+        ...input,
+        status,
+        isPublished: status === "published",
+        ...(body.seo && { seo: readSeoInput(body.seo, article) }),
+        // findByIdAndUpdate skips the pre-save hook that works this out.
+        ...(input.content !== undefined && {
+          readingTime: readingTime(input.content),
+        }),
+        ...(article.title !== existingBlog.title && {
+          slug: await uniqueSlug(article.title, id),
+        }),
+        ...(status === "published" &&
+          existingBlog.status !== "published" && { publishedAt: new Date() }),
+      },
+      { new: true, runValidators: true },
+    ).populate("author", "name avatar bio");
 
     return NextResponse.json({
       message: "Blog updated successfully",
@@ -367,15 +336,8 @@ async function updateBlogHandler(
   } catch (error) {
     console.error("Update blog error:", error);
 
-    if (error instanceof Error && error.name === "ValidationError") {
-      return NextResponse.json(
-        { error: "Validation failed", details: error.message },
-        { status: 400 },
-      );
-    }
-
     return NextResponse.json(
-      { error: "Failed to update blog" },
+      { error: "The article could not be saved. Please try again." },
       { status: 500 },
     );
   }

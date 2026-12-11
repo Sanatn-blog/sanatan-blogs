@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Blog from "@/models/Blog";
+import { articleProblems } from "@/lib/articleRules";
 import { requireAuth, AuthenticatedRequest } from "@/middleware/auth";
 
 async function publishBlogHandler(
@@ -33,6 +34,14 @@ async function publishBlogHandler(
       return NextResponse.json(
         { error: "Only Super Admin can publish banned blogs" },
         { status: 403 },
+      );
+    }
+
+    const [problem] = Object.values(articleProblems(blog, true));
+    if (problem) {
+      return NextResponse.json(
+        { error: `This article is not finished. ${problem}` },
+        { status: 400 },
       );
     }
 

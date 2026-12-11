@@ -1,8 +1,8 @@
 import { Fragment, type ReactNode } from "react";
 
 /**
- * Renders the markup the article editor produces (see formatText in
- * app/write-blog/page.tsx) as React elements.
+ * Renders the markup the article editor produces (see
+ * lib/markup.ts) as React elements.
  *
  * Keep it that way: article text must never be inserted as HTML.
  */
@@ -18,7 +18,7 @@ type Block =
 
 const LONG_LINE = 120;
 
-const hasHindi = (text: string) => /\p{Script=Devanagari}/u.test(text);
+export const hasHindi = (text: string) => /\p{Script=Devanagari}/u.test(text);
 
 const lettersOnly = (text: string) =>
   text.toLowerCase().replace(/[^\p{L}\p{N}\p{M}]/gu, "");

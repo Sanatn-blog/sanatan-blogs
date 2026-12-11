@@ -82,8 +82,8 @@ export async function uploadAvatar(file: Buffer | string): Promise<CloudinaryUpl
 export async function uploadBlogImage(file: Buffer | string): Promise<CloudinaryUploadResult> {
   return uploadToCloudinary(file, {
     folder: 'sanatan-blogs/blog-images',
-    width: 1200,
-    height: 630,
+    width: 1600,
+    height: 1600,
     crop: 'limit',
     quality: '85',
     format: 'jpg'
