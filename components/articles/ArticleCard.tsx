@@ -8,6 +8,7 @@ interface ArticleCardProps {
   /** The large lead article on the homepage. */
   featured?: boolean;
   showExcerpt?: boolean;
+  showAuthor?: boolean;
   titleAs?: "h2" | "h3";
   /** For covers visible without scrolling. */
   eager?: boolean;
@@ -22,12 +23,12 @@ export default function ArticleCard({
   article,
   featured = false,
   showExcerpt = featured,
+  showAuthor = true,
   titleAs: Title = featured ? "h2" : "h3",
   eager = featured,
   sizes = "(min-width: 1024px) 300px, (min-width: 640px) 50vw, 100vw",
   children,
 }: ArticleCardProps) {
-
   return (
     <article className="group relative">
       {/* Covers carry their own lettering, so they are never cropped and never
@@ -81,7 +82,7 @@ export default function ArticleCard({
         <p className="mt-2 line-clamp-2 text-gray-600">{article.excerpt}</p>
       )}
       <p className="mt-3 text-sm text-gray-600">
-        {article.author}
+        {showAuthor && article.author}
         <span className="mt-0.5 block text-gray-500">
           {article.date}, {article.readingTime} min read
         </span>

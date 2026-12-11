@@ -1,7 +1,12 @@
 import connectDB from "@/lib/mongodb";
-import { publishedBlogFilter } from "@/lib/blogLookup";
+import {
+  AUTHOR_FIELDS,
+  toAuthor,
+  type Author,
+  type LeanAuthor,
+} from "@/lib/authors";
+import { PUBLISHED, publishedBlogFilter } from "@/lib/blogLookup";
 import Blog from "@/models/Blog";
-import "@/models/User"; // registers the schema populate("author") needs
 
 export interface Article {
   id: string;
@@ -18,15 +23,6 @@ export interface Article {
   likes: string[];
 }
 
-export interface ArticleAuthor {
-  id: string;
-  name: string;
-  bio: string | null;
-  avatar: string | null;
-  followers: number;
-  links: { name: string; url: string }[];
-}
-
 export interface ArticleDetail extends Article {
   content: string;
   /** For search engines; `excerpt` is null when it only repeats the title. */
@@ -36,7 +32,7 @@ export interface ArticleDetail extends Article {
   publishedAt: string;
   updatedAt: string;
   /** Null if the account was deleted. */
-  writer: ArticleAuthor | null;
+  writer: Author | null;
 }
 
 export interface HomeData {
@@ -45,9 +41,11 @@ export interface HomeData {
 }
 
 export interface ArticleQuery {
-  search: string;
-  category: string;
-  sort: "newest" | "popular";
+  search?: string;
+  category?: string;
+  /** User id. */
+  author?: string;
+  sort?: "newest" | "popular";
   page: number;
 }
 
@@ -72,7 +70,6 @@ interface LeanBlog {
   comments?: unknown[];
 }
 
-const PUBLISHED = { status: "published", isPublished: true };
 const PAGE_SIZE = 12;
 const CARD_FIELDS =
   "title excerpt featuredImage author category publishedAt createdAt readingTime views likes comments";
@@ -146,12 +143,14 @@ export async function getHomeData(): Promise<HomeData | null> {
 export async function getArticlePage({
   search,
   category,
+  author,
   sort,
   page,
 }: ArticleQuery): Promise<ArticlePage | null> {
   const filter = {
     ...PUBLISHED,
     ...(category && { category }),
+    ...(author && { author }),
     ...(search && { $text: { $search: search } }),
   };
 
@@ -185,28 +184,6 @@ export async function getArticlePage({
   }
 }
 
-const SOCIAL_LINKS: [field: string, name: string, host: RegExp | null][] = [
-  ["website", "Website", null],
-  ["youtube", "YouTube", /(^|\.)(youtube\.com|youtu\.be)$/],
-  ["instagram", "Instagram", /(^|\.)instagram\.com$/],
-  ["facebook", "Facebook", /(^|\.)(facebook\.com|fb\.com)$/],
-  ["twitter", "X", /(^|\.)(twitter\.com|x\.com)$/],
-  ["telegram", "Telegram", /(^|\.)(t\.me|telegram\.me)$/],
-  ["linkedin", "LinkedIn", /(^|\.)linkedin\.com$/],
-  ["github", "GitHub", /(^|\.)github\.com$/],
-];
-
-/** Profile links are typed by hand: keep only ones that go where they say. */
-function socialLinks(saved: Record<string, unknown> = {}) {
-  return SOCIAL_LINKS.flatMap(([field, name, host]) => {
-    const value = saved[field];
-    if (typeof value !== "string" || !URL.canParse(value)) return [];
-    const { protocol, hostname, href } = new URL(value);
-    if (!/^https?:$/.test(protocol)) return [];
-    return !host || host.test(hostname) ? [{ name, url: href }] : [];
-  });
-}
-
 const WORDS_PER_MINUTE = 200;
 
 export const readingTime = (content: string) =>
@@ -225,14 +202,7 @@ interface LeanDetail extends Omit<LeanBlog, "author"> {
   content: string;
   tags?: string[];
   updatedAt: Date;
-  author?: {
-    _id: unknown;
-    name: string;
-    bio?: string;
-    avatar?: string | null;
-    followers?: unknown[];
-    socialLinks?: Record<string, unknown>;
-  } | null;
+  author?: LeanAuthor | null;
 }
 
 /** A published article by id or slug, or null if there is none. */
@@ -242,7 +212,7 @@ export async function getArticle(
   await connectDB();
 
   const blog = await Blog.findOne(publishedBlogFilter(safeDecode(idOrSlug)))
-    .populate("author", "name bio avatar followers socialLinks")
+    .populate("author", AUTHOR_FIELDS)
     .select(`${CARD_FIELDS} content tags updatedAt`)
     .lean<LeanDetail | null>();
   if (!blog) return null;
@@ -261,16 +231,7 @@ export async function getArticle(
     updatedAt: blog.updatedAt.toISOString(),
     // The stored value is out of date for some articles edited in the past.
     readingTime: readingTime(content),
-    writer: author
-      ? {
-          id: String(author._id),
-          name: author.name,
-          bio: author.bio || null,
-          avatar: author.avatar || null,
-          followers: author.followers?.length || 0,
-          links: socialLinks(author.socialLinks),
-        }
-      : null,
+    writer: author ? toAuthor(author) : null,
   };
 }
 

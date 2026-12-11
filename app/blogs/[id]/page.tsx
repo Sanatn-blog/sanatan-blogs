@@ -8,10 +8,10 @@ import ArticleBody, {
   tableOfContents,
 } from "@/components/articles/ArticleBody";
 import ArticleCard from "@/components/articles/ArticleCard";
-import AuthorCard from "@/components/articles/AuthorCard";
 import Avatar from "@/components/articles/Avatar";
 import Comments from "@/components/articles/Comments";
 import ViewCounter from "@/components/articles/ViewCounter";
+import AuthorCard from "@/components/authors/AuthorCard";
 import {
   getArticle,
   getMoreArticles,
