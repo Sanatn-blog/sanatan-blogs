@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import AccountNotice, { Notice } from "@/components/dashboard/AccountNotice";
-import { LoadFailed, PageTitle, Skeleton } from "@/components/dashboard/ui";
+import { LoadFailed, PageTitle } from "@/components/dashboard/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { useLoad } from "@/hooks/useLoad";
 import { emptyArticle, toSavedArticle, type LoadedArticle } from "./article";
 import Editor from "./Editor";
+import EditorSkeleton from "./EditorSkeleton";
 
 type EditorProps = Omit<React.ComponentProps<typeof Editor>, "article">;
 
@@ -16,25 +17,22 @@ function LoadedEditor({ id, ...props }: EditorProps & { id: string }) {
     LoadedArticle | { blog: LoadedArticle }
   >(`/api/blogs/${encodeURIComponent(id)}`);
 
-  if (!data) {
+  if (error) {
     return (
       <>
         <PageTitle title="Edit article" />
-        {error ? (
-          <LoadFailed
-            message={
-              error === "Blog not found"
-                ? "This article was not found. It may have been deleted."
-                : error
-            }
-            retry={reload}
-          />
-        ) : (
-          <Skeleton rows={5} />
-        )}
+        <LoadFailed
+          message={
+            error === "Blog not found"
+              ? "This article was not found. It may have been deleted."
+              : error
+          }
+          retry={reload}
+        />
       </>
     );
   }
+  if (!data) return <EditorSkeleton />;
 
   const article = "blog" in data ? data.blog : data;
   const isAdmin = ["admin", "super_admin"].includes(props.user.role);
@@ -70,7 +68,7 @@ export default function Workspace() {
     setOpen({ key: open.key + 1, load: editId, id: editId, inAddress: true });
   }
 
-  if (loading) return <Skeleton rows={5} />;
+  if (loading) return <EditorSkeleton />;
   if (user?.status !== "approved") {
     return (
       <AccountNotice
