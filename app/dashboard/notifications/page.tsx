@@ -15,6 +15,7 @@ import {
   secondaryButton,
 } from "@/components/dashboard/ui";
 import { useLoad } from "@/hooks/useLoad";
+import { notificationsChanged } from "@/hooks/useNotifications";
 import { callApi } from "@/lib/callApi";
 
 const API = "/api/notifications";
@@ -39,6 +40,7 @@ export default function NotificationsPage() {
     try {
       await action;
       done();
+      notificationsChanged();
     } catch (error) {
       toast.error((error as Error).message);
     }
