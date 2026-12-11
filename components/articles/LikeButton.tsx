@@ -1,10 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Heart } from "lucide-react";
-import toast from "react-hot-toast";
-import { useAuth } from "@/hooks/useAuth";
+import { useLike } from "@/hooks/useReaderActions";
 
 interface LikeButtonProps {
   articleId: string;
@@ -17,42 +14,7 @@ export default function LikeButton({
   title,
   likes,
 }: LikeButtonProps) {
-  const { user } = useAuth();
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  // What the server said after a click; until then, what the page loaded with.
-  const [result, setResult] = useState<{ liked: boolean; count: number }>();
-
-  const liked = result?.liked ?? (!!user && likes.includes(user._id));
-  const count = result?.count ?? likes.length;
-
-  const toggle = async () => {
-    const token = localStorage.getItem("accessToken");
-    if (!user || !token) {
-      router.push("/login");
-      return;
-    }
-
-    setBusy(true);
-    try {
-      const response = await fetch(`/api/blogs/${articleId}/like`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (response.status === 401) {
-        router.push("/login");
-        return;
-      }
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error);
-      setResult({ liked: data.liked, count: data.likesCount });
-    } catch (error) {
-      console.error("Like error:", error);
-      toast.error("Could not save your like. Please try again.");
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { liked, count, busy, toggle } = useLike(articleId, likes);
 
   return (
     <button
