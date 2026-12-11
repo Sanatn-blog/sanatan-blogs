@@ -1,3 +1,4 @@
+import type { Model } from "mongoose";
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
@@ -11,225 +12,180 @@ import { requireAdmin } from "@/middleware/auth";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-// GET - Get comprehensive admin dashboard data
+const DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Days run from midnight to midnight in India, wherever the server is.
+const timezone = "Asia/Kolkata";
+const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: timezone });
+
+/** The last 30 days as "2026-12-11", today last. */
+function lastDays() {
+  const now = Date.now();
+  return Array.from({ length: DAYS }, (_, i) =>
+    dayKey.format(now - (DAYS - 1 - i) * DAY_MS),
+  );
+}
+
+type Counts = { _id: string; count: number }[];
+
+/** How many were added on each of the days. */
+async function perDay(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  model: Model<any>,
+  days: string[],
+  field = "createdAt",
+  filter = {},
+) {
+  const found: Counts = await model.aggregate([
+    {
+      $match: {
+        ...filter,
+        [field]: { $gte: new Date(`${days[0]}T00:00:00+05:30`) },
+      },
+    },
+    {
+      $group: {
+        _id: {
+          $dateToString: { format: "%Y-%m-%d", date: `$${field}`, timezone },
+        },
+        count: { $sum: 1 },
+      },
+    },
+  ]);
+  const counts = new Map(found.map(({ _id, count }) => [_id, count]));
+  return days.map((day) => counts.get(day) ?? 0);
+}
+
+// GET - Everything on the admin overview
 async function getDashboardDataHandler() {
   try {
     await connectDB();
+    const days = lastDays();
+    const subscribed = { status: "active" };
 
-    // Get today's date for calculations
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    const weekAgo = new Date(today);
-    weekAgo.setDate(weekAgo.getDate() - 7);
-
-    // Fetch all data in parallel for better performance
     const [
-      // User statistics
-      totalUsers,
-      newUsersToday,
-      newUsersYesterday,
-      usersByStatus,
-
-      // Blog statistics
-      totalBlogs,
-      newBlogsToday,
-      newBlogsYesterday,
-      blogsByStatus,
-      totalViews,
-
-      // Comment statistics
-      totalComments,
-      newCommentsToday,
-      newCommentsYesterday,
-
-      // Contact statistics
-      totalContacts,
-      newContacts,
-      contactsToday,
-      contactsThisWeek,
-      recentContacts,
-
-      // Subscription statistics
-      totalSubscriptions,
-      newSubscriptionsToday,
-
-      // Recent activity
-      recentBlogs,
-      recentUsers,
+      members,
+      articlesByStatus,
+      comments,
+      subscribers,
+      newMembers,
+      newArticles,
+      newComments,
+      newSubscribers,
+      waitingMembers,
+      newMessages,
+      topArticles,
+      recentArticles,
+      recentMembers,
+      recentMessages,
     ] = await Promise.all([
-      // User counts
       User.countDocuments(),
-      User.countDocuments({ createdAt: { $gte: today } }),
-      User.countDocuments({ createdAt: { $gte: yesterday, $lt: today } }),
-      User.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
-
-      // Blog counts
-      Blog.countDocuments(),
-      Blog.countDocuments({ createdAt: { $gte: today } }),
-      Blog.countDocuments({ createdAt: { $gte: yesterday, $lt: today } }),
-      Blog.aggregate([{ $group: { _id: "$status", count: { $sum: 1 } } }]),
-      Blog.aggregate([
-        { $group: { _id: null, totalViews: { $sum: "$views" } } },
+      Blog.aggregate<{ _id: string; count: number; views: number }>([
+        {
+          $group: {
+            _id: "$status",
+            count: { $sum: 1 },
+            views: { $sum: "$views" },
+          },
+        },
       ]),
-
-      // Comment counts
       Comment.countDocuments(),
-      Comment.countDocuments({ createdAt: { $gte: today } }),
-      Comment.countDocuments({ createdAt: { $gte: yesterday, $lt: today } }),
+      Subscription.countDocuments(subscribed),
 
-      // Contact counts
-      Contact.countDocuments(),
+      perDay(User, days),
+      perDay(Blog, days),
+      perDay(Comment, days),
+      perDay(Subscription, days, "subscribedAt", subscribed),
+
+      User.countDocuments({ status: "pending" }),
       Contact.countDocuments({ status: "new" }),
-      Contact.countDocuments({ createdAt: { $gte: today } }),
-      Contact.countDocuments({ createdAt: { $gte: weekAgo } }),
-      Contact.find().sort({ createdAt: -1 }).limit(5).lean(),
 
-      // Subscription counts
-      Subscription.countDocuments({ status: "active" }),
-      Subscription.countDocuments({
-        status: "active",
-        subscribedAt: { $gte: today },
-      }),
-
-      // Recent activity
+      Blog.find({ status: "published", views: { $gt: 0 } })
+        .sort({ views: -1 })
+        .limit(5)
+        .select("title views")
+        .lean(),
       Blog.find()
         .populate("author", "name")
         .sort({ createdAt: -1 })
-        .limit(5)
+        .limit(8)
         .select("title status createdAt author")
         .lean(),
       User.find()
         .sort({ createdAt: -1 })
-        .limit(5)
-        .select("name email role status createdAt")
+        .limit(8)
+        .select("name status createdAt")
+        .lean(),
+      Contact.find()
+        .sort({ createdAt: -1 })
+        .limit(8)
+        .select("name subject status createdAt")
         .lean(),
     ]);
 
-    // Process user status statistics
-    const userStatusStats = {
-      pending: 0,
-      approved: 0,
-      rejected: 0,
-      suspended: 0,
-    };
-    usersByStatus.forEach((item: { _id: string; count: number }) => {
-      userStatusStats[item._id as keyof typeof userStatusStats] = item.count;
-    });
+    const articleStatuses = { published: 0, draft: 0, archived: 0, banned: 0 };
+    let articles = 0;
+    let views = 0;
+    for (const group of articlesByStatus) {
+      articles += group.count;
+      views += group.views;
+      if (group._id in articleStatuses) {
+        articleStatuses[group._id as keyof typeof articleStatuses] =
+          group.count;
+      }
+    }
 
-    // Process blog status statistics
-    const blogStatusStats = {
-      draft: 0,
-      published: 0,
-      archived: 0,
-      banned: 0,
-    };
-    blogsByStatus.forEach((item: { _id: string; count: number }) => {
-      blogStatusStats[item._id as keyof typeof blogStatusStats] = item.count;
-    });
-
-    // Calculate total views
-    const totalViewsCount = totalViews[0]?.totalViews || 0;
-
-    // Calculate percentage changes
-    const userGrowthPercent =
-      newUsersYesterday > 0
-        ? Math.round(
-            ((newUsersToday - newUsersYesterday) / newUsersYesterday) * 100,
-          )
-        : newUsersToday > 0
-          ? 100
-          : 0;
-
-    const blogGrowthPercent =
-      newBlogsYesterday > 0
-        ? Math.round(
-            ((newBlogsToday - newBlogsYesterday) / newBlogsYesterday) * 100,
-          )
-        : newBlogsToday > 0
-          ? 100
-          : 0;
-
-    const commentGrowthPercent =
-      newCommentsYesterday > 0
-        ? Math.round(
-            ((newCommentsToday - newCommentsYesterday) / newCommentsYesterday) *
-              100,
-          )
-        : newCommentsToday > 0
-          ? 100
-          : 0;
-
-    // Create recent activity feed
     const recentActivity = [
-      ...recentBlogs.map((blog) => ({
-        id: String(blog._id),
+      ...recentArticles.map((article) => ({
+        id: String(article._id),
         type: "article" as const,
-        user: blog.author?.name || "Deleted member",
-        title: blog.title,
-        timestamp: blog.createdAt,
-        status: blog.status,
+        user: article.author?.name || "Deleted member",
+        title: article.title,
+        timestamp: article.createdAt,
+        status: article.status,
       })),
-      ...recentUsers.map((user) => ({
-        id: String(user._id),
+      ...recentMembers.map((member) => ({
+        id: String(member._id),
         type: "member" as const,
-        user: user.name,
-        timestamp: user.createdAt,
-        status: user.status,
+        user: member.name,
+        timestamp: member.createdAt,
+        status: member.status,
       })),
-      ...recentContacts.map((contact) => ({
-        id: String(contact._id),
+      ...recentMessages.map((message) => ({
+        id: String(message._id),
         type: "message" as const,
-        user: contact.name,
-        title: contact.subject,
-        timestamp: contact.createdAt,
-        status: contact.status,
+        user: message.name,
+        title: message.subject,
+        timestamp: message.createdAt,
+        status: message.status,
       })),
     ]
       .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())
       .slice(0, 8);
 
     return NextResponse.json({
-      stats: {
-        totalUsers,
-        totalBlogs,
-        totalViews: totalViewsCount,
-        totalComments,
-        totalContacts,
-        totalSubscriptions,
-        activeUsers: userStatusStats.approved,
-        newUsersToday,
-        blogsToday: newBlogsToday,
-        commentsToday: newCommentsToday,
-        newContacts,
-        contactsToday,
-        contactsThisWeek,
-        newSubscriptionsToday,
+      totals: { members, articles, views, comments, subscribers },
+      waiting: { members: waitingMembers, messages: newMessages },
+      days,
+      added: {
+        members: newMembers,
+        articles: newArticles,
+        comments: newComments,
+        subscribers: newSubscribers,
       },
-      growth: {
-        users: userGrowthPercent,
-        blogs: blogGrowthPercent,
-        comments: commentGrowthPercent,
-      },
-      userStatusStats,
-      blogStatusStats,
+      articleStatuses,
+      topArticles: topArticles.map(({ _id, title, views }) => ({
+        id: String(_id),
+        title,
+        views,
+      })),
       recentActivity,
-      summary: {
-        totalContent: totalBlogs + totalComments,
-        engagementRate:
-          totalUsers > 0 ? Math.round((totalComments / totalUsers) * 100) : 0,
-        averageViewsPerBlog:
-          totalBlogs > 0 ? Math.round(totalViewsCount / totalBlogs) : 0,
-        platformHealth: "excellent",
-      },
     });
   } catch (error) {
     console.error("Dashboard data error:", error);
     return NextResponse.json(
-      { error: "Failed to fetch dashboard data" },
+      { error: "Could not load the overview. Please try again." },
       { status: 500 },
     );
   }
