@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   ArrowLeft,
   BookOpen,
+  ChartColumn,
   FileText,
   LayoutDashboard,
   LogOut,
@@ -26,6 +27,7 @@ import { roleNames } from "./ui";
 
 const pages = [
   { name: "Overview", href: "/sanatan-super-admin", icon: LayoutDashboard },
+  { name: "Analytics", href: "/sanatan-super-admin/analytics", icon: ChartColumn },
   { name: "Articles", href: "/sanatan-super-admin/content", icon: FileText },
   { name: "Members", href: "/sanatan-super-admin/users", icon: Users },
   { name: "Messages", href: "/sanatan-super-admin/contacts", icon: Mail },

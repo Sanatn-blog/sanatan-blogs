@@ -143,6 +143,12 @@ export default function PrivacyPage() {
                   You can control cookie settings through your browser preferences. 
                   However, disabling cookies may affect Platform functionality.
                 </p>
+                <p>
+                  We count visits ourselves, without a cookie: the pages opened, the site a visitor
+                  came from, the country and the kind of device. Your IP address and browser are only
+                  used to tell visitors apart on the same day and are not stored with these counts,
+                  which we delete after about 13 months.
+                </p>
               </div>
             </div>
 
