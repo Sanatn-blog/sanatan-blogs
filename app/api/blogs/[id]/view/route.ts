@@ -2,12 +2,14 @@ import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Blog from "@/models/Blog";
 import { publishedBlogFilter } from "@/lib/blogLookup";
+import { isLiveSite } from "@/lib/visits";
 
 // POST - Count one view of a published article
 export async function POST(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
+  if (!isLiveSite(request)) return new NextResponse(null, { status: 204 });
   try {
     await connectDB();
     const { id } = await params;

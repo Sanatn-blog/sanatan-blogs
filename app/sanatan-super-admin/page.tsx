@@ -229,7 +229,12 @@ function Growth({ data: { days, added } }: { data: Overview }) {
         <p className="mb-7 text-gray-700">
           {total ? `${name(total)} in all` : `No new ${shown}`}
         </p>
-        <DailyChart days={days} values={added[shown]} name={name} />
+        <DailyChart
+          label={`New ${shown} per day`}
+          days={days}
+          values={added[shown]}
+          name={name}
+        />
       </div>
     </Panel>
   );

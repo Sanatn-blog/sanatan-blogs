@@ -1,5 +1,6 @@
 import type { Model } from "mongoose";
 import { NextResponse } from "next/server";
+import { TIMEZONE, lastDays } from "@/lib/days";
 import connectDB from "@/lib/mongodb";
 import User from "@/models/User";
 import Blog from "@/models/Blog";
@@ -13,19 +14,6 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 const DAYS = 30;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-// Days run from midnight to midnight in India, wherever the server is.
-const timezone = "Asia/Kolkata";
-const dayKey = new Intl.DateTimeFormat("en-CA", { timeZone: timezone });
-
-/** The last 30 days as "2026-12-11", today last. */
-function lastDays() {
-  const now = Date.now();
-  return Array.from({ length: DAYS }, (_, i) =>
-    dayKey.format(now - (DAYS - 1 - i) * DAY_MS),
-  );
-}
 
 type Counts = { _id: string; count: number }[];
 
@@ -47,7 +35,7 @@ async function perDay(
     {
       $group: {
         _id: {
-          $dateToString: { format: "%Y-%m-%d", date: `$${field}`, timezone },
+          $dateToString: { format: "%Y-%m-%d", date: `$${field}`, timezone: TIMEZONE },
         },
         count: { $sum: 1 },
       },
@@ -61,7 +49,7 @@ async function perDay(
 async function getDashboardDataHandler() {
   try {
     await connectDB();
-    const days = lastDays();
+    const days = lastDays(DAYS);
     const subscribed = { status: "active" };
 
     const [

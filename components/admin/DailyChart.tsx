@@ -19,10 +19,13 @@ function axisTop(highest: number) {
 
 /** One bar per day. Pointing at a bar, or moving to it by keyboard, names it. */
 export default function DailyChart({
+  label,
   days,
   values,
   name,
 }: {
+  /** What the chart shows, for screen readers. */
+  label: string;
   days: string[];
   values: number[];
   /** What is counted, for "3 members". */
@@ -56,7 +59,7 @@ export default function DailyChart({
         <div
           tabIndex={0}
           role="group"
-          aria-label={`New per day, ${dayName(days[0])} to today. Use the left and right arrow keys.`}
+          aria-label={`${label}, ${dayName(days[0])} to today. Use the left and right arrow keys.`}
           onKeyDown={move}
           onFocus={(event) => {
             if (event.currentTarget.matches(":focus-visible")) setActive(last);
@@ -78,7 +81,10 @@ export default function DailyChart({
                 key={days[i]}
                 onPointerEnter={() => setActive(i)}
                 onPointerDown={() => setActive(i)}
-                className={`flex h-full flex-1 items-end justify-center px-px ${
+                className={`flex h-full flex-1 items-end justify-center ${
+                  // Ninety bars leave no room for gaps on a phone.
+                  days.length > 45 ? "sm:px-px" : "px-px"
+                } ${
                   active === i ? "bg-orange-100/70" : ""
                 }`}
               >

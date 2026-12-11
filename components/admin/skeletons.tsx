@@ -111,41 +111,62 @@ function FormCard({ fields }: { fields: number }) {
   );
 }
 
+const TilesSkeleton = () => (
+  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
+    {times(5).map((i) => (
+      <div
+        key={i}
+        className={`px-5 py-4 last:col-span-2 sm:last:col-span-1 ${card}`}
+      >
+        <Bone className="h-4 w-20" />
+        <Bone className="mt-3 h-8 w-16" />
+        <Bone className="mt-3 h-4 w-24" />
+      </div>
+    ))}
+  </div>
+);
+
+const ChartSkeleton = () => (
+  <div className={`p-5 ${card}`}>
+    <div className="flex flex-wrap justify-between gap-4">
+      <Bone className="h-6 w-32" />
+      <Bone className="h-10 w-72 max-w-full rounded-full" />
+    </div>
+    <div className="mt-8 flex h-60 items-end gap-1 border-b border-gray-200">
+      {times(30).map((i) => (
+        <span
+          key={i}
+          style={{ height: `${25 + ((i * 37) % 60)}%` }}
+          className="flex-1 rounded-t bg-gray-200 motion-safe:animate-pulse"
+        />
+      ))}
+    </div>
+  </div>
+);
+
 export function OverviewSkeleton() {
   return (
     <div className="mt-6 space-y-6">
       <Bone className="h-14 w-full rounded-xl" />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-5">
-        {times(5).map((i) => (
-          <div
-            key={i}
-            className={`px-5 py-4 last:col-span-2 sm:last:col-span-1 ${card}`}
-          >
-            <Bone className="h-4 w-20" />
-            <Bone className="mt-3 h-8 w-16" />
-            <Bone className="mt-3 h-4 w-24" />
-          </div>
-        ))}
-      </div>
+      <TilesSkeleton />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className={`p-5 ${card}`}>
-          <div className="flex flex-wrap justify-between gap-4">
-            <Bone className="h-6 w-32" />
-            <Bone className="h-10 w-72 max-w-full rounded-full" />
-          </div>
-          <div className="mt-8 flex h-60 items-end gap-1 border-b border-gray-200">
-            {times(30).map((i) => (
-              <span
-                key={i}
-                style={{ height: `${25 + ((i * 37) % 60)}%` }}
-                className="flex-1 rounded-t bg-gray-200 motion-safe:animate-pulse"
-              />
-            ))}
-          </div>
-        </div>
+        <ChartSkeleton />
         <ListCard rows={4} />
         <ListCard rows={6} />
         <ListCard rows={5} />
+      </div>
+    </div>
+  );
+}
+
+export function AnalyticsSkeleton() {
+  return (
+    <div className="mt-6 space-y-6">
+      <TilesSkeleton />
+      <ChartSkeleton />
+      <div className="grid gap-6 xl:grid-cols-2">
+        <ListCard rows={6} />
+        <ListCard rows={6} />
       </div>
     </div>
   );
@@ -266,6 +287,7 @@ const lists: Record<string, React.ReactNode> = {
 
 const others: Record<string, React.ReactNode> = {
   "": <OverviewSkeleton />,
+  analytics: <AnalyticsSkeleton />,
   "super-admin": <AdminsSkeleton />,
   settings: <SettingsSkeleton />,
 };
@@ -310,7 +332,7 @@ export function ShellSkeleton({ pathname }: { pathname: string }) {
           <Bone className="h-5 w-28 bg-white/15" />
         </div>
         <div className="hidden space-y-1 p-3 lg:block">
-          {times(7).map((i) => (
+          {times(8).map((i) => (
             <div key={i} className="flex h-11 items-center gap-3 px-3">
               <Bone className="h-5 w-5 bg-white/15" />
               <Bone className="h-4 w-24 bg-white/15" />

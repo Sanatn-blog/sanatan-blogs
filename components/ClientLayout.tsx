@@ -4,6 +4,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import { ThemeProvider } from "@/hooks/useTheme";
 import { Toaster } from "react-hot-toast";
 import ClientLayoutContent from "./ClientLayoutContent";
+import VisitCounter from "./VisitCounter";
 
 interface ClientLayoutProps {
   children: React.ReactNode;
@@ -13,6 +14,7 @@ export default function ClientLayout({ children }: ClientLayoutProps) {
   return (
     <AuthProvider>
       <ThemeProvider>
+        <VisitCounter />
         <ClientLayoutContent>{children}</ClientLayoutContent>
         <Toaster
           position="top-right"
