@@ -43,6 +43,13 @@ export const POST = requireAuth(async (request: AuthenticatedRequest) => {
       );
     }
 
+    if (!user.password) {
+      return NextResponse.json(
+        { error: 'This account has no password yet. Use "Forgot password" on the login page to set one.' },
+        { status: 400 }
+      );
+    }
+
     // Verify current password
     const isCurrentPasswordValid = await bcrypt.compare(currentPassword, user.password);
     if (!isCurrentPasswordValid) {
@@ -52,12 +59,9 @@ export const POST = requireAuth(async (request: AuthenticatedRequest) => {
       );
     }
 
-    // Hash new password
-    const saltRounds = 12;
-    const hashedNewPassword = await bcrypt.hash(newPassword, saltRounds);
-
-    // Update password
-    user.password = hashedNewPassword;
+    // Not hashed here: the User model does that when it saves. Hashing it twice
+    // stores a password that nobody can log in with.
+    user.password = newPassword;
     await user.save();
 
     return NextResponse.json(

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { controlClass } from "@/components/auth/Field";
 import { useAuth } from "@/hooks/useAuth";
+import { callApi } from "@/lib/callApi";
+import { dateFormat } from "@/lib/dates";
 import Avatar from "./Avatar";
 
 interface Comment {
@@ -17,40 +19,8 @@ interface Comment {
 const MAX_LENGTH = 1000;
 const PAGE_SIZE = 10;
 
-const dateFormat = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "Asia/Kolkata",
-});
-
 const textButton =
   "min-h-10 font-medium text-gray-600 underline-offset-4 hover:text-gray-900 hover:underline disabled:opacity-60";
-
-/** Calls the comments API. Throws an Error with a message fit to show. */
-async function callApi(url: string, method: string, body?: object) {
-  let response: Response;
-  try {
-    response = await fetch(url, {
-      method,
-      headers: {
-        Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
-        ...(body && { "Content-Type": "application/json" }),
-      },
-      body: body && JSON.stringify(body),
-    });
-  } catch {
-    throw new Error("Could not connect. Check your connection and try again.");
-  }
-  if (response.status === 401) {
-    throw new Error("Your session has ended. Log in again to continue.");
-  }
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(data.error || "Something went wrong. Please try again.");
-  }
-  return data;
-}
 
 interface CommentFormProps {
   label: string;
@@ -391,13 +361,13 @@ export default function Comments({
   }, [loadMore]);
 
   const post = async (content: string) => {
-    const comment = await callApi(api, "POST", { content });
+    const comment = await callApi<Comment>(api, "POST", { content });
     update([{ ...comment, replies: [] }, ...loaded.current]);
     setTotal((count) => count + 1);
   };
 
   const reply = async (parentId: string, content: string) => {
-    const created = await callApi(api, "POST", {
+    const created = await callApi<Comment>(api, "POST", {
       content,
       parentCommentId: parentId,
     });

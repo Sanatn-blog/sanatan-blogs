@@ -1,177 +1,193 @@
-'use client';
+"use client";
 
-import React, { useState, useRef, useCallback } from 'react';
-import ReactCrop, { Crop, PixelCrop, centerCrop, makeAspectCrop } from 'react-image-crop';
-import { X, RotateCw, Check } from 'lucide-react';
+import { useEffect, useRef, useState } from "react";
+import ReactCrop, {
+  centerCrop,
+  makeAspectCrop,
+  type PercentCrop,
+} from "react-image-crop";
+import "react-image-crop/dist/ReactCrop.css";
+
+/** Plenty for an avatar, and far below the upload limit. */
+const MAX_SIZE = 800;
 
 interface ImageCropperProps {
-  imageSrc: string;
-  onCropComplete: (croppedImage: string) => void;
+  file: File;
+  onDone: (photo: Blob) => void;
   onCancel: () => void;
-  aspectRatio?: number;
+  onError: (message: string) => void;
 }
 
-function centerAspectCrop(
-  mediaWidth: number,
-  mediaHeight: number,
-  aspect: number,
-) {
-  return centerCrop(
-    makeAspectCrop(
-      {
-        unit: '%',
-        width: 90,
-      },
-      aspect,
-      mediaWidth,
-      mediaHeight,
+const toBlob = (canvas: HTMLCanvasElement) =>
+  new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("Empty image"))),
+      "image/jpeg",
+      0.9,
     ),
-    mediaWidth,
-    mediaHeight,
-  )
-}
+  );
 
-export default function ImageCropper({ 
-  imageSrc, 
-  onCropComplete, 
-  onCancel, 
-  aspectRatio = 1 
+/** A dialog to pick the square part of an image to use as a photo. */
+export default function ImageCropper({
+  file,
+  onDone,
+  onCancel,
+  onError,
 }: ImageCropperProps) {
-  const [crop, setCrop] = useState<Crop>();
-  const [completedCrop, setCompletedCrop] = useState<PixelCrop>();
-  const [rotation, setRotation] = useState(0);
-  const imgRef = useRef<HTMLImageElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const [source, setSource] = useState<Blob>(file);
+  const [url, setUrl] = useState<string>();
+  const [crop, setCrop] = useState<PercentCrop>();
 
-  const onImageLoad = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
-    const { width, height } = e.currentTarget;
-    const crop = centerAspectCrop(width, height, aspectRatio);
-    setCrop(crop);
-  }, [aspectRatio]);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
 
-  const getCroppedImg = useCallback(async (): Promise<string> => {
-    if (!imgRef.current || !completedCrop) {
-      throw new Error('No image or crop data');
-    }
+  useEffect(() => {
+    const url = URL.createObjectURL(source);
+    setUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [source]);
 
-    const image = imgRef.current;
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-
-    if (!ctx) {
-      throw new Error('No 2d context');
-    }
-
-    const scaleX = image.naturalWidth / image.width;
-    const scaleY = image.naturalHeight / image.height;
-
-    canvas.width = completedCrop.width;
-    canvas.height = completedCrop.height;
-
-    ctx.imageSmoothingQuality = 'high';
-
-    ctx.drawImage(
-      image,
-      completedCrop.x * scaleX,
-      completedCrop.y * scaleY,
-      completedCrop.width * scaleX,
-      completedCrop.height * scaleY,
-      0,
-      0,
-      completedCrop.width,
-      completedCrop.height,
-    );
-
-    return new Promise((resolve) => {
-      canvas.toBlob((blob) => {
-        if (blob) {
-          const url = URL.createObjectURL(blob);
-          resolve(url);
-        }
-      }, 'image/jpeg', 0.9);
-    });
-  }, [completedCrop]);
-
-  const handleCropComplete = async () => {
-    try {
-      const croppedImageUrl = await getCroppedImg();
-      onCropComplete(croppedImageUrl);
-    } catch (error) {
-      console.error('Error cropping image:', error);
-    }
+  const draw = async (
+    width: number,
+    height: number,
+    paint: (context: CanvasRenderingContext2D, image: HTMLImageElement) => void,
+  ) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    const image = imageRef.current;
+    if (!context || !image) throw new Error("Cannot draw");
+    // JPEG has no transparency; without this it turns black.
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, width, height);
+    context.imageSmoothingQuality = "high";
+    paint(context, image);
+    return toBlob(canvas);
   };
 
-  const handleRotate = () => {
-    setRotation((prev) => (prev + 90) % 360);
+  const failed = (error: unknown) => {
+    console.error("Image crop error:", error);
+    onError("This photo could not be read. Try another one.");
+  };
+
+  const rotate = () => {
+    const image = imageRef.current;
+    if (!image) return;
+    const { naturalWidth: w, naturalHeight: h } = image;
+    // Turns the image itself, so the crop matches what is on screen.
+    draw(h, w, (context) => {
+      context.translate(h, 0);
+      context.rotate(Math.PI / 2);
+      context.drawImage(image, 0, 0);
+    }).then(setSource, failed);
+  };
+
+  const apply = () => {
+    const image = imageRef.current;
+    if (!image || !crop) return;
+    const { naturalWidth: w, naturalHeight: h } = image;
+    const side = (crop.width / 100) * w;
+    const size = Math.min(MAX_SIZE, Math.round(side));
+    draw(size, size, (context) =>
+      context.drawImage(
+        image,
+        (crop.x / 100) * w,
+        (crop.y / 100) * h,
+        side,
+        (crop.height / 100) * h,
+        0,
+        0,
+        size,
+        size,
+      ),
+    ).then(onDone, failed);
   };
 
   return (
-    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
-      <div className="bg-gray-800 rounded-2xl p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-white">Crop Profile Image</h3>
-          <button
-            onClick={onCancel}
-            className="p-2 text-gray-400 hover:text-white transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        <div className="relative mb-4">
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="crop-title"
+      onCancel={(event) => {
+        // Escape; let the parent take the dialog away.
+        event.preventDefault();
+        onCancel();
+      }}
+      className="m-auto w-[min(36rem,calc(100vw-2rem))] rounded-xl bg-white p-5 shadow-xl backdrop:bg-black/60 sm:p-6"
+    >
+      <h2 id="crop-title" className="font-display text-2xl text-gray-900">
+        Crop your photo
+      </h2>
+      <p className="mt-1 text-sm text-gray-600">
+        Drag the circle to move it, or its corners to resize it.
+      </p>
+      <div className="mt-4 flex justify-center">
+        {url && (
           <ReactCrop
             crop={crop}
-            onChange={(_, percentCrop) => setCrop(percentCrop)}
-            onComplete={(c) => setCompletedCrop(c)}
-            aspect={aspectRatio}
+            onChange={(_, percent) => setCrop(percent)}
+            aspect={1}
+            minWidth={40}
+            keepSelection
             circularCrop
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              ref={imgRef}
-              alt="Crop me"
-              src={imageSrc}
-              onLoad={onImageLoad}
-              style={{ transform: `rotate(${rotation}deg)` }}
-              className="rounded-lg max-w-full max-h-[60vh]"
+              ref={imageRef}
+              src={url}
+              alt="The photo you chose"
+              onError={() => failed("unreadable file")}
+              onLoad={(event) => {
+                const { width, height } = event.currentTarget;
+                setCrop(
+                  centerCrop(
+                    makeAspectCrop(
+                      width < height
+                        ? { unit: "%", width: 90 }
+                        : { unit: "%", height: 90 },
+                      1,
+                      width,
+                      height,
+                    ),
+                    width,
+                    height,
+                  ),
+                );
+              }}
+              className="max-h-[55vh]"
             />
           </ReactCrop>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <button
-              onClick={handleRotate}
-              className="flex items-center space-x-2 px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors"
-            >
-              <RotateCw className="w-4 h-4" />
-              <span>Rotate</span>
-            </button>
-          </div>
-
-          <div className="flex items-center space-x-3">
-            <button
-              onClick={onCancel}
-              className="px-4 py-2 text-gray-400 hover:text-white transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleCropComplete}
-              disabled={!completedCrop}
-              className="flex items-center space-x-2 px-4 py-2 bg-gradient-to-r from-orange-600 to-pink-600 hover:from-orange-700 hover:to-pink-700 disabled:from-gray-600 disabled:to-gray-600 text-white rounded-lg transition-all disabled:cursor-not-allowed"
-            >
-              <Check className="w-4 h-4" />
-              <span>Apply Crop</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="mt-4 p-3 bg-gray-700 rounded-lg">
-          <p className="text-sm text-gray-300">
-            <strong>Tip:</strong> Drag the corners to adjust the crop area. The image will be cropped to a perfect square for your profile picture.
-          </p>
-        </div>
+        )}
       </div>
-    </div>
+      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <button
+          type="button"
+          onClick={apply}
+          disabled={!crop}
+          className="min-h-11 rounded-lg bg-orange-700 px-5 text-sm font-semibold text-white transition-colors hover:bg-orange-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600 disabled:opacity-60"
+        >
+          Use this photo
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="min-h-11 text-sm font-medium text-gray-600 underline-offset-4 hover:text-gray-900 hover:underline"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={rotate}
+          className="ml-auto min-h-11 text-sm font-medium text-gray-600 underline-offset-4 hover:text-gray-900 hover:underline"
+        >
+          Rotate
+        </button>
+      </div>
+    </dialog>
   );
-} 
+}

@@ -584,9 +584,9 @@ export default function Navbar({
                             <User className="h-4 w-4 text-gray-600" />
                           </div>
                           <div>
-                            <p className="font-medium">Profile</p>
+                            <p className="font-medium">Dashboard</p>
                             <p className="text-xs text-gray-500">
-                              Manage your account
+                              Articles, activity and settings
                             </p>
                           </div>
                         </Link>

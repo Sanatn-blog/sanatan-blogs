@@ -14,14 +14,14 @@ export default function ClientLayoutContent({ children }: ClientLayoutContentPro
   const pathname = usePathname();
 
   // Pages where navbar should be hidden
-  const hideNavbarPages = ['/login', '/register', '/forgot-password', '/verify-email', '/email-verified', '/admin', '/admin/users', '/admin/settings', '/admin/content', '/admin/contacts', '/admin/super-admin', '/dashboard', '/dashboard/blogs', '/dashboard/bookmarks'];
+  const hideNavbarPages = ['/login', '/register', '/forgot-password', '/verify-email', '/email-verified', '/admin', '/admin/users', '/admin/settings', '/admin/content', '/admin/contacts', '/admin/super-admin'];
   const shouldHideNavbar = hideNavbarPages.includes(pathname) || pathname.startsWith('/admin/users/');
 
   // Show loading state until mounted to prevent hydration mismatch. These pages
   // are public, so they render at once (and in the server HTML, for crawlers)
   // while only the navbar's account area waits for the auth check.
   const authPending = !mounted || loading;
-  const rendersWithoutAuth = ['/', '/about', '/contact'].includes(pathname) || /^\/(blogs|authors)(\/|$)/.test(pathname);
+  const rendersWithoutAuth = ['/', '/about', '/contact'].includes(pathname) || /^\/(blogs|authors|dashboard)(\/|$)/.test(pathname);
   if (authPending && !rendersWithoutAuth) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">

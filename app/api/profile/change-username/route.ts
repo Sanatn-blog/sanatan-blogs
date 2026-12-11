@@ -15,9 +15,10 @@ export const POST = requireAuth(async (request: AuthenticatedRequest) => {
       );
     }
 
-    if (newUsername.length < 2 || newUsername.length > 50) {
+    // Same limits as the User model
+    if (typeof newUsername !== 'string' || newUsername.length < 3 || newUsername.length > 30) {
       return NextResponse.json(
-        { error: 'Username must be between 2 and 50 characters' },
+        { error: 'Username must be between 3 and 30 characters' },
         { status: 400 }
       );
     }

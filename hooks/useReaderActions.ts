@@ -70,12 +70,14 @@ export function useLike(articleId: string, likes: string[]) {
   };
 }
 
-export function useBookmark(articleId: string) {
+/** Pass `initial` where it is known already, to save a request. */
+export function useBookmark(articleId: string, initial?: boolean) {
   const { user, busy, send } = useToggle();
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState(initial ?? false);
   const userId = user?._id;
 
   useEffect(() => {
+    if (initial !== undefined) return;
     if (!userId) {
       setSaved(false);
       return;
@@ -89,7 +91,7 @@ export function useBookmark(articleId: string) {
       .then((data) => data && setSaved(data.bookmarked))
       .catch(() => {});
     return () => controller.abort();
-  }, [articleId, userId]);
+  }, [articleId, userId, initial]);
 
   return {
     busy,
@@ -104,14 +106,20 @@ export function useBookmark(articleId: string) {
   };
 }
 
-export function useFollow(authorId: string, initialFollowers: number) {
+/** Pass `initial` where it is known already, to save a request. */
+export function useFollow(
+  authorId: string,
+  initialFollowers: number,
+  initial?: boolean,
+) {
   const { user, busy, send } = useToggle();
-  const [following, setFollowing] = useState(false);
+  const [following, setFollowing] = useState(initial ?? false);
   const [followers, setFollowers] = useState(initialFollowers);
   const userId = user?._id;
   const isSelf = userId === authorId;
 
   useEffect(() => {
+    if (initial !== undefined) return;
     if (!userId || isSelf) {
       setFollowing(false);
       return;
@@ -125,7 +133,7 @@ export function useFollow(authorId: string, initialFollowers: number) {
       .then((data) => data && setFollowing(data.isFollowing))
       .catch(() => {});
     return () => controller.abort();
-  }, [authorId, userId, isSelf]);
+  }, [authorId, userId, isSelf, initial]);
 
   return {
     busy,

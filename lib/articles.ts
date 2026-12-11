@@ -6,6 +6,7 @@ import {
   type LeanAuthor,
 } from "@/lib/authors";
 import { PUBLISHED, publishedBlogFilter } from "@/lib/blogLookup";
+import { dateFormat } from "@/lib/dates";
 import Blog from "@/models/Blog";
 
 export interface Article {
@@ -73,13 +74,6 @@ interface LeanBlog {
 const PAGE_SIZE = 12;
 const CARD_FIELDS =
   "title excerpt featuredImage author category publishedAt createdAt readingTime views likes comments";
-
-const dateFormat = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "Asia/Kolkata",
-});
 
 const lettersOnly = (text: string) =>
   text.toLowerCase().replace(/[^\p{L}\p{N}\p{M}]/gu, "");
@@ -262,6 +256,21 @@ export async function getMoreArticles(
     console.error("More articles error:", error);
     return [];
   }
+}
+
+/** The given articles, in the given order, without any that are not public. */
+export async function getArticlesById(ids: unknown[]): Promise<Article[]> {
+  await connectDB();
+  const blogs = await Blog.find({ ...PUBLISHED, _id: { $in: ids } })
+    .populate("author", "name")
+    .select(CARD_FIELDS)
+    .lean<LeanBlog[]>();
+
+  const byId = new Map(blogs.map((blog) => [String(blog._id), blog]));
+  return ids.flatMap((id) => {
+    const blog = byId.get(String(id));
+    return blog ? [toArticle(blog)] : [];
+  });
 }
 
 /** Only categories that have something published, so no filter is a dead end. */

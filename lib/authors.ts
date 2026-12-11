@@ -2,6 +2,7 @@ import { cache } from "react";
 import mongoose from "mongoose";
 import connectDB from "@/lib/mongodb";
 import { PUBLISHED } from "@/lib/blogLookup";
+import { SOCIAL_LINKS, socialUrl } from "@/lib/socialLinks";
 import Blog from "@/models/Blog";
 import User from "@/models/User";
 
@@ -43,25 +44,12 @@ export interface LeanAuthor {
   socialLinks?: Record<string, unknown>;
 }
 
-const SOCIAL_LINKS: [field: string, name: string, host: RegExp | null][] = [
-  ["website", "Website", null],
-  ["youtube", "YouTube", /(^|\.)(youtube\.com|youtu\.be)$/],
-  ["instagram", "Instagram", /(^|\.)instagram\.com$/],
-  ["facebook", "Facebook", /(^|\.)(facebook\.com|fb\.com)$/],
-  ["twitter", "X", /(^|\.)(twitter\.com|x\.com)$/],
-  ["telegram", "Telegram", /(^|\.)(t\.me|telegram\.me)$/],
-  ["linkedin", "LinkedIn", /(^|\.)linkedin\.com$/],
-  ["github", "GitHub", /(^|\.)github\.com$/],
-];
-
 /** Profile links are typed by hand: keep only ones that go where they say. */
 function socialLinks(saved: Record<string, unknown> = {}) {
-  return SOCIAL_LINKS.flatMap(([field, name, host]) => {
-    const value = saved[field];
-    if (typeof value !== "string" || !URL.canParse(value)) return [];
-    const { protocol, hostname, href } = new URL(value);
-    if (!/^https?:$/.test(protocol)) return [];
-    return !host || host.test(hostname) ? [{ name, url: href }] : [];
+  return SOCIAL_LINKS.flatMap((link) => {
+    const value = saved[link.field];
+    const url = typeof value === "string" ? socialUrl(link, value) : null;
+    return url ? [{ name: link.name, url }] : [];
   });
 }
 
