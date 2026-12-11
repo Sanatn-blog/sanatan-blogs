@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import User from '@/models/User';
 import { sendEmail, generatePasswordResetEmail } from '@/lib/email';
+import { issueCode } from '@/lib/otp';
 
 export async function POST(request: NextRequest) {
   try {
@@ -11,7 +12,7 @@ export async function POST(request: NextRequest) {
     const { email } = body;
 
     // Validate email
-    if (!email) {
+    if (!email || typeof email !== 'string') {
       return NextResponse.json(
         { message: 'Email is required' },
         { status: 400 }
@@ -19,7 +20,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Email validation regex
-    const emailRegex = /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/;
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
       return NextResponse.json(
         { message: 'Please enter a valid email address' },
@@ -46,17 +47,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Generate 6-digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    
-    // Update user with OTP and expiry (10 minutes) - using updateOne to avoid validation issues
-    await User.updateOne(
-      { _id: user._id },
-      { 
-        otp: otp,
-        otpExpiry: new Date(Date.now() + 10 * 60 * 1000) // 10 minutes
-      }
-    );
+    const otp = await issueCode(user._id.toString(), 'reset-password');
+
+    // Too soon or too many codes. Answer the same as always, so this does not
+    // reveal that the account exists.
+    if (!otp) {
+      return NextResponse.json(
+        { message: 'If an account with this email exists, a reset code has been sent' },
+        { status: 200 }
+      );
+    }
 
     // Send password reset email
     const emailContent = generatePasswordResetEmail(email, otp, user.name);
