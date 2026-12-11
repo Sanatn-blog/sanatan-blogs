@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Subscription from '@/models/Subscription';
+import { requireAdmin } from '@/middleware/auth';
 
 export async function POST(request: NextRequest) {
   try {
@@ -101,7 +102,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-export async function GET() {
+async function getSubscriptionsHandler() {
   try {
     await connectDB();
     
@@ -117,4 +118,6 @@ export async function GET() {
       { status: 500 }
     );
   }
-} 
+}
+
+export const GET = requireAdmin(getSubscriptionsHandler);

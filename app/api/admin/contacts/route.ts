@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Contact from "@/models/Contact";
+import { requireAdmin } from "@/middleware/auth";
 
 // Force dynamic rendering for admin contacts
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ interface StatsMap {
   [key: string]: number;
 }
 
-export async function GET(request: NextRequest) {
+async function getContactsHandler(request: NextRequest) {
   try {
     await connectDB();
 
@@ -109,3 +110,5 @@ export async function GET(request: NextRequest) {
     );
   }
 }
+
+export const GET = requireAdmin(getContactsHandler);

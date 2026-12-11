@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Subscription from '@/models/Subscription';
+import { requireAdmin } from '@/middleware/auth';
 
 // Define proper types
 interface QueryFilter {
@@ -12,7 +13,7 @@ interface StatsMap {
   [key: string]: number;
 }
 
-export async function GET(request: NextRequest) {
+async function getSubscriptionsHandler(request: NextRequest) {
   try {
     await connectDB();
 
@@ -82,7 +83,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function DELETE(request: NextRequest) {
+async function deleteSubscriptionHandler(request: NextRequest) {
   try {
     await connectDB();
 
@@ -117,4 +118,7 @@ export async function DELETE(request: NextRequest) {
       { status: 500 }
     );
   }
-} 
+}
+
+export const GET = requireAdmin(getSubscriptionsHandler);
+export const DELETE = requireAdmin(deleteSubscriptionHandler);
