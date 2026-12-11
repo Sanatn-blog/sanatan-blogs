@@ -70,6 +70,75 @@ export const checkbox = "block h-5 w-5 cursor-pointer accent-orange-700";
 export const count = (n: number, one: string) =>
   `${n.toLocaleString("en-IN")} ${n === 1 ? one : `${one}s`}`;
 
+/** A titled card. */
+export function Panel({
+  title,
+  aside,
+  className = "",
+  children,
+}: {
+  title: string;
+  /** Shown at the end of the title row. */
+  aside?: React.ReactNode;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      aria-label={title}
+      className={`min-w-0 overflow-hidden ${card} ${className}`}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 pb-3 pt-5">
+        <h2 className="text-lg font-semibold">{title}</h2>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Tabs that filter a list, each with how many it holds. */
+export function CountTabs({
+  label,
+  tabs,
+  value,
+  onChange,
+}: {
+  label: string;
+  tabs: readonly (readonly [value: string, name: string, total?: number])[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="flex gap-x-6 overflow-x-auto border-b border-gray-300 [scrollbar-width:none]"
+    >
+      {tabs.map(([tab, name, total]) => (
+        <button
+          key={tab}
+          type="button"
+          aria-pressed={tab === value}
+          onClick={() => onChange(tab)}
+          className={`flex min-h-12 shrink-0 items-center gap-2 border-b-2 px-0.5 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-orange-600 ${
+            tab === value
+              ? "border-orange-700 font-semibold text-gray-900"
+              : "border-transparent text-gray-600 hover:text-gray-900"
+          }`}
+        >
+          {name}
+          {total !== undefined && (
+            <span className="rounded-full bg-gray-200/70 px-2 py-0.5 text-xs font-medium tabular-nums text-gray-800">
+              {total.toLocaleString("en-IN")}
+            </span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Searches once typing pauses. */
 export function SearchBox({
   label,
