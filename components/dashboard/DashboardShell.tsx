@@ -3,27 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
-import { primaryButton } from "./ui";
-
-function Notice({
-  title,
-  text,
-  link,
-}: {
-  title: string;
-  text: string;
-  link: { href: string; label: string };
-}) {
-  return (
-    <div className="max-w-xl py-14">
-      <h1 className="font-display text-4xl text-gray-900">{title}</h1>
-      <p className="mt-4 text-lg leading-relaxed text-gray-600">{text}</p>
-      <Link href={link.href} className={`mt-8 ${primaryButton}`}>
-        {link.label}
-      </Link>
-    </div>
-  );
-}
+import AccountNotice from "./AccountNotice";
 
 /** The dashboard menu. Only approved members get to see the pages inside. */
 export default function DashboardShell({
@@ -36,32 +16,12 @@ export default function DashboardShell({
 
   if (loading) return null;
 
-  if (!user) {
+  if (user?.status !== "approved") {
     return (
-      <Notice
+      <AccountNotice
+        user={user}
         title="Log in to see your dashboard"
         text="Your articles, saved articles and settings are here once you log in."
-        link={{ href: "/login", label: "Log in" }}
-      />
-    );
-  }
-
-  if (user.status === "pending") {
-    return (
-      <Notice
-        title="Your account is being reviewed"
-        text="An admin will check your account soon. Once it is approved, you can write and publish articles. Until then, you can read everything on the site."
-        link={{ href: "/blogs", label: "Read articles" }}
-      />
-    );
-  }
-
-  if (user.status !== "approved") {
-    return (
-      <Notice
-        title="Your account is not active"
-        text={`Your account has been ${user.status}. If you think this is a mistake, write to us.`}
-        link={{ href: "/contact", label: "Contact us" }}
       />
     );
   }

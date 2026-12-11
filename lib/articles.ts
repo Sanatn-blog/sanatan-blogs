@@ -6,6 +6,7 @@ import {
   type LeanAuthor,
 } from "@/lib/authors";
 import { PUBLISHED, publishedBlogFilter } from "@/lib/blogLookup";
+import { readingTime } from "@/lib/articleRules";
 import { dateFormat } from "@/lib/dates";
 import Blog from "@/models/Blog";
 
@@ -177,11 +178,6 @@ export async function getArticlePage({
     return null;
   }
 }
-
-const WORDS_PER_MINUTE = 200;
-
-export const readingTime = (content: string) =>
-  Math.ceil(content.trim().split(/\s+/).length / WORDS_PER_MINUTE);
 
 /** Route params arrive percent-encoded, which Hindi slugs need undone. */
 function safeDecode(value: string) {

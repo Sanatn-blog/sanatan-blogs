@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Blog from '@/models/Blog';
+import { articleProblems } from '@/lib/articleRules';
 import { requireAuth, AuthenticatedRequest } from '@/middleware/auth';
 
 // Define the type for update data
@@ -52,6 +53,18 @@ async function bulkActionHandler(request: AuthenticatedRequest) {
 
     switch (action) {
       case 'publish':
+        const chosen = await Blog.find({ _id: { $in: blogIds } })
+          .select('title excerpt content category')
+          .lean<{ title: string; excerpt?: string; content?: string; category?: string }[]>();
+        const unfinished = chosen.filter(
+          (blog) => Object.keys(articleProblems(blog, true)).length > 0
+        );
+        if (unfinished.length > 0) {
+          return NextResponse.json(
+            { error: `Not finished yet, so nothing was published: ${unfinished.map((blog) => blog.title).join(', ')}` },
+            { status: 400 }
+          );
+        }
         updateData = {
           status: 'published',
           isPublished: true,
