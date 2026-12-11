@@ -79,16 +79,3 @@ export function LoadFailed({
     </p>
   );
 }
-
-export function Skeleton({ rows }: { rows: number }) {
-  return (
-    <div role="status" aria-label="Loading" className="mt-6 space-y-4">
-      {Array.from({ length: rows }, (_, i) => (
-        <div
-          key={i}
-          className="h-14 rounded-lg bg-gray-100 motion-safe:animate-pulse"
-        />
-      ))}
-    </div>
-  );
-}
