@@ -36,19 +36,13 @@ async function getBlogsHandler(request: Request) {
     const search = searchParams.get("search");
     const author = searchParams.get("author");
     const tag = searchParams.get("tag");
-    const status = searchParams.get("status"); // New parameter for admin panel
 
-    // Build query - allow all statuses if status parameter is provided (for admin)
-    const query: Record<string, unknown> = {};
-
-    if (!status) {
-      // Public endpoint - only show published blogs
-      query.status = "published";
-      query.isPublished = true;
-    } else if (status !== "all") {
-      // Filter by specific status
-      query.status = status;
-    }
+    // Anyone can call this, so it only ever lists published articles. Admins
+    // get the others from /api/admin/blogs.
+    const query: Record<string, unknown> = {
+      status: "published",
+      isPublished: true,
+    };
 
     if (category) query.category = category;
     if (author) query.author = author;

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Contact from "@/models/Contact";
 import { requireAdmin } from "@/middleware/auth";
+import { contains } from "@/lib/search";
 
 // Force dynamic rendering for admin contacts
 export const dynamic = "force-dynamic";
@@ -39,9 +40,9 @@ async function getContactsHandler(request: NextRequest) {
     }
     if (search) {
       query.$or = [
-        { name: { $regex: search, $options: "i" } },
-        { email: { $regex: search, $options: "i" } },
-        { subject: { $regex: search, $options: "i" } },
+        { name: contains(search) },
+        { email: contains(search) },
+        { subject: contains(search) },
       ];
     }
 

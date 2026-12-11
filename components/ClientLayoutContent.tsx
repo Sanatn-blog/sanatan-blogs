@@ -15,8 +15,8 @@ export default function ClientLayoutContent({ children }: ClientLayoutContentPro
   const pathname = usePathname();
 
   // Pages where navbar should be hidden
-  const hideNavbarPages = ['/login', '/register', '/forgot-password', '/verify-email', '/email-verified', '/admin', '/admin/users', '/admin/settings', '/admin/content', '/admin/contacts', '/admin/super-admin'];
-  const shouldHideNavbar = hideNavbarPages.includes(pathname) || pathname.startsWith('/admin/users/');
+  const hideNavbarPages = ['/login', '/register', '/forgot-password', '/verify-email', '/email-verified'];
+  const shouldHideNavbar = hideNavbarPages.includes(pathname) || /^\/sanatan-super-admin(\/|$)/.test(pathname);
 
   // Show loading state until mounted to prevent hydration mismatch. These pages
   // are public, so they render at once (and in the server HTML, for crawlers)

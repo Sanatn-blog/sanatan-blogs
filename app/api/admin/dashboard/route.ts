@@ -166,35 +166,31 @@ async function getDashboardDataHandler() {
     // Create recent activity feed
     const recentActivity = [
       ...recentBlogs.map((blog) => ({
-        id: `blog-${blog._id}`,
-        type: "blog_published" as const,
-        user: blog.author?.name || "Unknown Author",
-        action: `Published "${blog.title}"`,
-        timestamp: new Date(blog.createdAt).toLocaleString(),
+        id: String(blog._id),
+        type: "article" as const,
+        user: blog.author?.name || "Deleted member",
+        title: blog.title,
+        timestamp: blog.createdAt,
         status: blog.status,
       })),
       ...recentUsers.map((user) => ({
-        id: `user-${user._id}`,
-        type: "user_registered" as const,
+        id: String(user._id),
+        type: "member" as const,
         user: user.name,
-        action: `Registered as ${user.role}`,
-        timestamp: new Date(user.createdAt).toLocaleString(),
+        timestamp: user.createdAt,
         status: user.status,
       })),
       ...recentContacts.map((contact) => ({
-        id: `contact-${contact._id}`,
-        type: "contact_submitted" as const,
+        id: String(contact._id),
+        type: "message" as const,
         user: contact.name,
-        action: `Submitted: "${contact.subject}"`,
-        timestamp: new Date(contact.createdAt).toLocaleString(),
+        title: contact.subject,
+        timestamp: contact.createdAt,
         status: contact.status,
       })),
     ]
-      .sort(
-        (a, b) =>
-          new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
-      )
-      .slice(0, 10);
+      .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())
+      .slice(0, 8);
 
     return NextResponse.json({
       stats: {

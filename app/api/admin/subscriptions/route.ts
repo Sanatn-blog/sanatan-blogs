@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import Subscription from '@/models/Subscription';
 import { requireAdmin } from '@/middleware/auth';
+import { contains } from '@/lib/search';
 
 // Define proper types
 interface QueryFilter {
@@ -31,7 +32,7 @@ async function getSubscriptionsHandler(request: NextRequest) {
       query.status = status;
     }
     if (search) {
-      query.email = { $regex: search, $options: 'i' };
+      query.email = contains(search);
     }
 
     // Get subscriptions with pagination
