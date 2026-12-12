@@ -6,6 +6,8 @@ export interface IBlog extends Document {
   _id: string;
   title: string;
   slug: string;
+  /** Slugs from earlier titles. Links to them move to the current slug. */
+  oldSlugs: string[];
   excerpt: string;
   content: string;
   featuredImage?: string;
@@ -49,6 +51,10 @@ const BlogSchema = new Schema<IBlog>({
       /^[\p{L}\p{N}\p{M}-]+$/u,
       'Slug can only contain letters, numbers, and hyphens'
     ]
+  },
+  oldSlugs: {
+    type: [String],
+    default: []
   },
   // A draft may be unfinished. What publishing asks for is in
   // lib/articleRules.ts, and every route that publishes checks it.
@@ -142,6 +148,7 @@ BlogSchema.index({ tags: 1 });
 BlogSchema.index({ publishedAt: -1 });
 BlogSchema.index({ views: -1 });
 BlogSchema.index({ createdAt: -1 });
+BlogSchema.index({ oldSlugs: 1 });
 
 // The public listing always filters on status + isPublished and sorts by
 // publishedAt then createdAt. The single-field indexes above can serve the

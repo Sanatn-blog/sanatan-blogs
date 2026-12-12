@@ -310,6 +310,16 @@ async function updateBlogHandler(
       return NextResponse.json({ error: problem }, { status: 400 });
     }
 
+    const slug =
+      article.title !== existingBlog.title
+        ? await uniqueSlug(article.title, id)
+        : existingBlog.slug;
+    // Links to the earlier slug keep working; a title changed back takes its
+    // slug back.
+    const oldSlugs = [
+      ...new Set([...(existingBlog.oldSlugs || []), existingBlog.slug]),
+    ].filter((old) => old && old !== slug);
+
     const updatedBlog = await Blog.findByIdAndUpdate(
       id,
       {
@@ -321,9 +331,7 @@ async function updateBlogHandler(
         ...(input.content !== undefined && {
           readingTime: readingTime(input.content),
         }),
-        ...(article.title !== existingBlog.title && {
-          slug: await uniqueSlug(article.title, id),
-        }),
+        ...(slug !== existingBlog.slug && { slug, oldSlugs }),
         ...(status === "published" &&
           existingBlog.status !== "published" && { publishedAt: new Date() }),
       },
