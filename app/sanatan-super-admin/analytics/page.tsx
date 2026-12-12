@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Loading } from "@/components/Bones";
 import DailyChart from "@/components/admin/DailyChart";
 import { AnalyticsSkeleton } from "@/components/admin/skeletons";
-import { Panel, card, count } from "@/components/admin/ui";
+import { Panel, Tile, card, count } from "@/components/admin/ui";
 import {
   Filters,
   LoadFailed,
@@ -165,24 +165,6 @@ function Totals({ data }: { data: Analytics }) {
         All time
       </Tile>
     </dl>
-  );
-}
-
-function Tile({
-  name,
-  value,
-  children,
-}: {
-  name: string;
-  value: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={`px-5 py-4 last:col-span-2 sm:last:col-span-1 ${card}`}>
-      <dt className="text-sm text-gray-600">{name}</dt>
-      <dd className="mt-1 text-3xl font-semibold tracking-tight">{value}</dd>
-      <dd className="mt-1 text-sm text-gray-600">{children}</dd>
-    </div>
   );
 }
 

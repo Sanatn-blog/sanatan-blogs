@@ -159,6 +159,16 @@ export function OverviewSkeleton() {
   );
 }
 
+/** The totals and the chart of the donations page. */
+export function DonationTotalsSkeleton() {
+  return (
+    <div className="mt-6 space-y-6">
+      <TilesSkeleton />
+      <ChartSkeleton />
+    </div>
+  );
+}
+
 export function AnalyticsSkeleton() {
   return (
     <div className="mt-6 space-y-6">
@@ -288,6 +298,12 @@ const lists: Record<string, React.ReactNode> = {
 const others: Record<string, React.ReactNode> = {
   "": <OverviewSkeleton />,
   analytics: <AnalyticsSkeleton />,
+  donations: (
+    <>
+      <DonationTotalsSkeleton />
+      <TableSkeleton />
+    </>
+  ),
   "super-admin": <AdminsSkeleton />,
   settings: <SettingsSkeleton />,
 };
@@ -332,7 +348,7 @@ export function ShellSkeleton({ pathname }: { pathname: string }) {
           <Bone className="h-5 w-28 bg-white/15" />
         </div>
         <div className="hidden space-y-1 p-3 lg:block">
-          {times(8).map((i) => (
+          {times(9).map((i) => (
             <div key={i} className="flex h-11 items-center gap-3 px-3">
               <Bone className="h-5 w-5 bg-white/15" />
               <Bone className="h-4 w-24 bg-white/15" />
