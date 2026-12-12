@@ -227,10 +227,16 @@ export const getArticle = cache(async (
 ): Promise<ArticleDetail | null> => {
   await connectDB();
 
-  const blog = await Blog.findOne(publishedBlogFilter(safeDecode(idOrSlug)))
-    .populate("author", AUTHOR_FIELDS)
-    .select(`${CARD_FIELDS} content tags updatedAt seo`)
-    .lean<LeanDetail | null>();
+  const find = (filter: object) =>
+    Blog.findOne(filter)
+      .populate("author", AUTHOR_FIELDS)
+      .select(`${CARD_FIELDS} content tags updatedAt seo`)
+      .lean<LeanDetail | null>();
+  const wanted = safeDecode(idOrSlug);
+  // A slug from an earlier title. The page then moves to the current one.
+  const blog =
+    (await find(publishedBlogFilter(wanted))) ||
+    (await find({ ...PUBLISHED, oldSlugs: wanted }));
   if (!blog) return null;
 
   const { author, content } = blog;
