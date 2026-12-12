@@ -8,6 +8,7 @@ import {
   BookOpen,
   ChartColumn,
   FileText,
+  HandHeart,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -32,6 +33,7 @@ const pages = [
   { name: "Members", href: "/sanatan-super-admin/users", icon: Users },
   { name: "Messages", href: "/sanatan-super-admin/contacts", icon: Mail },
   { name: "Subscribers", href: "/sanatan-super-admin/subscriptions", icon: Send },
+  { name: "Donations", href: "/sanatan-super-admin/donations", icon: HandHeart, superOnly: true },
   { name: "Admins", href: "/sanatan-super-admin/super-admin", icon: Shield, superOnly: true },
   { name: "Settings", href: "/sanatan-super-admin/settings", icon: Settings },
 ];

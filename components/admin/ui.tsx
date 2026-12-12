@@ -38,6 +38,11 @@ const statuses: Record<string, [name: string, look: string]> = {
   replied: ["Replied", good],
   active: ["Subscribed", good],
   unsubscribed: ["Unsubscribed", quiet],
+  paid: ["Paid", good],
+  failed: ["Failed", bad],
+  // A donation checkout that was opened and not finished.
+  created: ["Not completed", waiting],
+  attempted: ["Not completed", waiting],
 };
 
 export const statusName = (status: string) => statuses[status]?.[0] ?? status;
@@ -69,6 +74,25 @@ export const checkbox = "block h-5 w-5 cursor-pointer accent-orange-700";
 /** "1,234 articles" */
 export const count = (n: number, one: string) =>
   `${n.toLocaleString("en-IN")} ${n === 1 ? one : `${one}s`}`;
+
+/** A total in a grid of them: its name, the number and a line under it. */
+export function Tile({
+  name,
+  value,
+  children,
+}: {
+  name: string;
+  value: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={`px-5 py-4 last:col-span-2 sm:last:col-span-1 ${card}`}>
+      <dt className="text-sm text-gray-600">{name}</dt>
+      <dd className="mt-1 text-3xl font-semibold tracking-tight">{value}</dd>
+      <dd className="mt-1 text-sm text-gray-600">{children}</dd>
+    </div>
+  );
+}
 
 /** A titled card. */
 export function Panel({
