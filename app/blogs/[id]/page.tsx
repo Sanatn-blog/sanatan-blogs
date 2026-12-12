@@ -10,6 +10,7 @@ import ArticleBody, {
 import ArticleCard from "@/components/articles/ArticleCard";
 import Avatar from "@/components/articles/Avatar";
 import Comments from "@/components/articles/Comments";
+import EditLink from "@/components/articles/EditLink";
 import ViewCounter from "@/components/articles/ViewCounter";
 import AuthorCard from "@/components/authors/AuthorCard";
 import {
@@ -209,6 +210,7 @@ export default async function ArticlePage({
                 {article.views === 1 ? "view" : "views"}
               </p>
             </div>
+            <EditLink articleId={article.id} writerId={article.writer?.id} />
           </div>
         </header>
 
