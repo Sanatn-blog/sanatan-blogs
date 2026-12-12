@@ -30,6 +30,7 @@ import {
   secondaryButton,
 } from "@/components/dashboard/ui";
 import { useAction } from "@/hooks/useAction";
+import { useAdmin } from "@/hooks/useAdmin";
 import { useListParams } from "@/hooks/useListParams";
 import { useLoad } from "@/hooks/useLoad";
 import { callApi } from "@/lib/callApi";
@@ -96,7 +97,22 @@ const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
 const razorpayLink = (paymentId: string) =>
   `https://dashboard.razorpay.com/app/payments/${encodeURIComponent(paymentId)}`;
 
+/** Donors' names, emails and phone numbers are for super admins only. */
 export default function AdminDonationsPage() {
+  const { user } = useAdmin();
+
+  if (user?.role !== "super_admin") {
+    return (
+      <>
+        <PageTitle title="Donations" />
+        <p className="mt-4 text-gray-600">Only super admins can open this.</p>
+      </>
+    );
+  }
+  return <Donations />;
+}
+
+function Donations() {
   const { get, page, query, change } = useListParams();
   const range = ranges.find(([value]) => value === get("days"))?.[0] ?? "";
 

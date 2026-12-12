@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Payment from "@/models/Payment";
-import { requireAdmin, type AuthenticatedRequest } from "@/middleware/auth";
+import { requireSuperAdmin, type AuthenticatedRequest } from "@/middleware/auth";
 import { TIMEZONE, lastDays } from "@/lib/days";
 
 const RANGES = [7, 30, 90];
@@ -103,4 +103,4 @@ async function getSummaryHandler(request: AuthenticatedRequest) {
   }
 }
 
-export const GET = requireAdmin(getSummaryHandler);
+export const GET = requireSuperAdmin(getSummaryHandler);

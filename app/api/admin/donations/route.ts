@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import connectDB from "@/lib/mongodb";
 import Payment from "@/models/Payment";
-import { requireAdmin, type AuthenticatedRequest } from "@/middleware/auth";
+import { requireSuperAdmin, type AuthenticatedRequest } from "@/middleware/auth";
 import { contains } from "@/lib/search";
 
 /** What each tab holds. Checkouts opened and never finished count as pending. */
@@ -79,4 +79,4 @@ async function getDonationsHandler(request: AuthenticatedRequest) {
   }
 }
 
-export const GET = requireAdmin(getDonationsHandler);
+export const GET = requireSuperAdmin(getDonationsHandler);
